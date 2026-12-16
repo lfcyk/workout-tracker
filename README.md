@@ -31,6 +31,10 @@ History has a month calendar: workout days are red with the split's name, missed
 4. Open **Project Settings > API** (or **Data API**). Copy the **Project URL** and the **anon public** key into `config.js`.
 5. Commit and push. GitHub Pages redeploys in about a minute.
 
+### Sign-up approval (optional, temporary)
+
+Run `supabase/approval.sql` after `schema.sql`. New accounts then wait for approval: set `approved` to true for them in **Table Editor > wt_members**. Accounts that exist when you run it are approved. The bottom of that file shows how to turn approval off.
+
 The anon key is designed to be public. Row level security in `supabase/schema.sql` is what keeps the data private, so never put the `service_role` key in `config.js`.
 
 ## Files

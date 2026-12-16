@@ -20,37 +20,37 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 .band{padding-block:clamp(20px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:4px solid var(--ink)}
-claude-header h1{margin:0;font-size:22px;font-stretch:112%;font-weight:800;line-height:1.05;margin-right:auto}
+claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px max(5vw,16px);border-bottom:2px solid var(--ink)}
+claude-header h1{margin:0;font-size:17px;font-stretch:108%;font-weight:700;line-height:1.05;margin-right:auto}
 #sync{font-size:13px;color:var(--grey)}
 .login{background:var(--soft);border-bottom:1px solid var(--line)}
 .login label{display:block;font-weight:700;margin-bottom:8px}
 .login .note{margin-top:8px}
 [hidden]{display:none!important}
-h2{font-size:clamp(28px,5vw,40px);font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
+h2{font-size:clamp(20px,3vw,24px);font-stretch:108%;font-weight:700;line-height:1.05;margin:0}
 .hero .wrap{container-type:inline-size}
-.dig{font-weight:850;font-stretch:112%;font-variant-numeric:tabular-nums;line-height:.92;letter-spacing:-.02em;white-space:nowrap}
+.dig{font-weight:600;font-stretch:105%;font-variant-numeric:tabular-nums;line-height:.92;letter-spacing:-.02em;white-space:nowrap}
 .dig .m{color:var(--grey)}
-#clock .b{font-size:min(16cqi,230px)}#clock .m{font-size:min(8.5cqi,120px)}
-#date{color:var(--grey);font-size:17px;margin:6px 0 clamp(20px,4vw,40px)}
+#clock .b{font-size:min(10cqi,112px)}#clock .m{font-size:min(5.5cqi,60px)}
+#date{color:var(--grey);font-size:14px;margin:6px 0 clamp(20px,4vw,40px)}
 .timers{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
 @media(min-width:760px){.timers{grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:48px}}
 .tm{display:flex;flex-direction:column;gap:14px;container-type:inline-size}
-.lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:700;font-size:17px;border-top:2px solid var(--ink);padding-top:8px}
-.lbl small{font-weight:500;color:var(--grey);font-size:14px;text-align:right}
-#rest .b{font-size:min(15cqi,130px)}#rest .m{font-size:min(8.5cqi,72px)}
+.lbl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:600;font-size:14px;border-top:1px solid var(--ink);padding-top:8px}
+.lbl small{font-weight:500;color:var(--grey);font-size:13px;text-align:right}
+#rest .b{font-size:min(11cqi,80px)}#rest .m{font-size:min(6cqi,44px)}
 #rest.over,#rest.over .m{color:var(--red)}
-#sw .b{font-size:min(13cqi,72px)}#sw .m{font-size:min(7cqi,40px)}
-.bar{height:10px;background:var(--soft);overflow:hidden}
+#sw .b{font-size:min(9cqi,44px)}#sw .m{font-size:min(5cqi,26px)}
+.bar{height:4px;background:var(--soft);overflow:hidden}
 .bar i{display:block;height:100%;width:100%;background:var(--red);transform-origin:left;transform:scaleX(1)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button{font:inherit;font-weight:700;min-height:48px;padding:0 18px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0;touch-action:manipulation}
-button.go{background:var(--red);border-color:var(--red);color:var(--onred);flex:1 1 140px;font-size:19px;min-height:60px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0;touch-action:manipulation}
+button.go{background:var(--red);border-color:var(--red);color:var(--onred);flex:1 1 140px;font-size:15px;min-height:48px}
 button.go.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-button.big{flex:1 1 80px;min-height:60px;font-size:17px}
+button.big{flex:1 1 80px;min-height:48px;font-size:14px}
 button.sm{flex:1 1 70px}
 button.chip{min-height:44px;padding:0 14px;border-width:1px;border-color:var(--line);font-weight:600}
 button.chip.sel{border-color:var(--ink);background:var(--ink);color:var(--bg)}
@@ -64,9 +64,9 @@ button:disabled{opacity:.35;cursor:default}
 #laps .best{color:var(--red)}
 .log{background:var(--soft)}
 .lh{display:flex;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
-.lh .s{font-variant-numeric:tabular-nums;font-weight:700;font-size:22px;font-stretch:112%;margin-right:auto}
+.lh .s{font-variant-numeric:tabular-nums;font-weight:600;font-size:17px;margin-right:auto}
 .lh .s small{display:block;font-size:13px;color:var(--grey);font-weight:500;font-stretch:100%}
-input,select{font:inherit;font-size:16px;min-height:48px;padding:0 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:0;width:100%}
 input:focus,select:focus{border-color:var(--ink)}
 .startrow{margin-bottom:16px}
 .startrow span,.sugg span{font-size:14px;color:var(--grey);margin-right:4px}
@@ -77,14 +77,14 @@ input:focus,select:focus{border-color:var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:20px}
 .ex{background:var(--bg);padding:16px;display:flex;flex-direction:column;gap:10px}
 .ex header{display:flex;align-items:center;gap:8px}
-.ex h3{margin:0;font-size:21px;font-stretch:112%;font-weight:800;line-height:1.1;margin-right:auto;overflow-wrap:anywhere}
+.ex h3{margin:0;font-size:16px;font-weight:700;line-height:1.1;margin-right:auto;overflow-wrap:anywhere}
 .ex .hint{font-size:14px;color:var(--grey);margin:-6px 0 0}
 .ex .rs{width:auto;flex:none;min-width:6.2em;min-height:44px;font-size:16px;padding:0 6px}
 .ex header h3{flex:1 1 0}
 .sets{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
 .sets li{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;align-items:center;gap:6px;border-bottom:1px solid var(--line);min-height:44px}
 .sets .n,.sets .t{color:var(--grey);font-size:14px}
-.sets b{font-size:18px}
+.sets b{font-size:15px}
 .addset{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
 .addset label{font-size:13px;color:var(--grey);display:grid;gap:2px}
 .empty{padding:20px 0 4px;color:var(--grey);max-width:60ch}
@@ -92,9 +92,9 @@ input:focus,select:focus{border-color:var(--ink)}
 .opts label{display:flex;gap:8px;align-items:center;min-height:44px;cursor:pointer}
 .opts input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--red)}
 .opts select{width:auto;min-height:44px}
-.sp{border:2px solid var(--ink)}
+.sp{border:1px solid var(--ink)}
 .ex .go{flex:none;margin-top:auto}
-.sp .sname{flex:1 1 0;font-size:21px;font-weight:800;font-stretch:112%;border-width:0 0 2px;padding:0 2px}
+.sp .sname{flex:1 1 0;font-size:16px;font-weight:700;border-width:0 0 1px;padding:0 2px}
 .plan{list-style:none;margin:0;padding:0}
 .plan li{display:grid;grid-template-columns:minmax(0,1fr) .8em minmax(0,1fr) minmax(0,1.7fr) 40px;gap:4px 6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
 .plan li span{grid-column:1/5;font-weight:700;font-size:16px}
@@ -104,19 +104,19 @@ input:focus,select:focus{border-color:var(--ink)}
 .plan li.cap{font-size:12px;border:0;padding:0;min-height:0}
 .plan li.cap i{font-size:12px}
 .note{font-size:15px;color:var(--grey);margin:0}
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 16px;border-top:2px solid var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 16px;border-top:1px solid var(--ink)}
 .stats div{padding-top:8px}
-.stats b{display:block;font-size:clamp(30px,6vw,52px);font-weight:850;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
+.stats b{display:block;font-size:clamp(22px,3.5vw,30px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .stats span{font-size:14px;color:var(--grey)}
 #hfilt{margin-bottom:8px}
 .cal{max-width:560px;margin:0 0 24px}
 .calh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.calh b{font-size:22px;font-weight:800;font-stretch:112%;margin-right:auto;order:-1}
-.calh button{font-size:28px;line-height:1}
+.calh b{font-size:16px;font-weight:700;margin-right:auto;order:-1}
+.calh button{font-size:22px;line-height:1}
 .calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-variant-numeric:tabular-nums}
 .calg .wd{font-size:13px;color:var(--grey);text-align:center;padding-bottom:2px}
-.calg .d{aspect-ratio:1;display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px;font-size:15px;font-weight:600;background:var(--bg);border:0;min-height:0;text-align:left;overflow:hidden}
-.calg .d small{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calg .d{aspect-ratio:1;display:flex;flex-direction:column;justify-content:space-between;padding:4px 6px;font-size:13px;font-weight:600;background:var(--bg);border:0;min-height:0;text-align:left;overflow:hidden}
+.calg .d small{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .calg .w{background:var(--red);color:var(--onred);cursor:pointer}
 .calg .s{background:transparent;border:2px dashed var(--line);color:var(--grey)}
 .calg .s small{color:var(--grey);font-weight:500}
@@ -141,17 +141,17 @@ input:focus,select:focus{border-color:var(--ink)}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 #shareDlg{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(920px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
 #shareDlg::backdrop{background:rgba(0,0,0,.6)}
-.shead{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:4px solid var(--ink)}
-.shead h2{font-size:26px;margin-right:auto}
+.shead{display:flex;align-items:center;gap:8px;padding:14px 20px;border-bottom:2px solid var(--ink)}
+.shead h2{font-size:20px;margin-right:auto}
 .shbody{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:20px}
 @media(min-width:700px){.shbody{grid-template-columns:minmax(0,300px) minmax(0,1fr)}}
 .prev{aspect-ratio:9/16;max-height:60dvh;margin:0 auto;background:#e9e9e9 conic-gradient(#d4d4d4 25%,#e9e9e9 0 50%,#d4d4d4 0 75%,#e9e9e9 0) 0 0/24px 24px}
 .prev img{display:block;width:100%;height:100%;object-fit:contain}
 .shctl{display:flex;flex-direction:column;gap:14px}
-.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:2px solid var(--ink);font-weight:700;cursor:pointer;align-self:flex-start}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--ink);font-weight:700;cursor:pointer;align-self:flex-start}
 .filebtn input{position:absolute;opacity:0;width:1px;height:1px}
 .filebtn:focus-within{outline:3px solid var(--red);outline-offset:2px}
-a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:0 18px;border:2px solid var(--ink);color:var(--ink);font-weight:700;text-decoration:none;flex:1 1 120px}
+a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border:1px solid var(--ink);color:var(--ink);font-weight:700;text-decoration:none;flex:1 1 120px}
 #hist .det .acts{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
@@ -165,7 +165,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:60
  </div>
 </form>
 
-<section class="band hero">
+<section class="band hero" id="hero">
  <div class="wrap">
   <div class="dig" id="clock"><span class="b">--:--:--</span><span class="m">.---</span></div>
   <div id="date"></div>
@@ -304,7 +304,7 @@ const swEl=$('sw');
 const swMs=()=>T.sw.acc+(T.sw.on?now()-T.sw.t0:0);
 function swToggle(){if(T.sw.on){T.sw.acc+=now()-T.sw.t0;T.sw.on=false}else{T.sw.t0=now();T.sw.on=true}saveT();swUI()}
 function swLap(){if(!T.sw.on)return;T.sw.laps.push(swMs());saveT();lapsUI()}
-function swReset(){T.sw={on:false,t0:0,acc:0,laps:[]};saveT();swUI();lapsUI()}
+function swReset(){T.sw={on:false,t0:0,acc:0,laps:[]};saveT();swUI();lapsUI();heroUI()}
 function swUI(){const run=T.sw.on,has=run||T.sw.acc>0;$('swGo').textContent=run?'Pause':has?'Resume':'Start';$('swLap').disabled=!run;$('swReset').disabled=!has||run;$('swState').textContent=run?'Running':has?'Paused':'Ready'}
 function lapsUI(){const L=T.sw.laps,sp=L.map((t,i)=>t-(L[i-1]||0));const best=sp.length>1?Math.min(...sp):-1;
  $('laps').innerHTML=L.map((t,i)=>`<li><b>${i+1}</b><span${sp[i]===best?' class="best"':''}>${fmt(sp[i])}</span><span>${fmt(t)}</span></li>`).reverse().join('')}
@@ -315,7 +315,7 @@ const PRE=[30,60,90,120,180];
 const rsLeft=()=>T.rs.on?T.rs.end-now():T.rs.left;
 function rsStart(){unlock();if(T.rs.on&&rsLeft()<=0){rsReset();return}if(T.rs.on){T.rs.left=rsLeft();T.rs.on=false}else{T.rs.end=now()+T.rs.left;T.rs.on=true;lastBeep=null}saveT();rsUI()}
 function rsFresh(sec,label){T.rs.dur=sec*1000;T.rs.left=T.rs.dur;T.rs.end=now()+T.rs.dur;T.rs.on=true;T.rs.for=label||'';lastBeep=null;saveT();rsUI()}
-function rsReset(){T.rs.on=false;T.rs.dur=S.set.rest*1000;T.rs.left=T.rs.dur;T.rs.for='';saveT();rsUI()}
+function rsReset(){T.rs.on=false;T.rs.dur=S.set.rest*1000;T.rs.left=T.rs.dur;T.rs.for='';saveT();rsUI();heroUI()}
 function rsAdd(d){if(T.rs.on){T.rs.end+=d;T.rs.dur=Math.max(1000,T.rs.dur+d)}else{T.rs.left=Math.max(1000,T.rs.left+d);T.rs.dur=Math.max(T.rs.left,T.rs.dur+d)}saveT();rsUI()}
 function setRest(s){S.set.rest=s;persist();if(!T.rs.on){T.rs.dur=s*1000;T.rs.left=T.rs.dur;T.rs.for='';saveT()}rsUI()}
 function rsUI(){const l=rsLeft(),run=T.rs.on,over=run&&l<=0,fresh=!run&&T.rs.left===T.rs.dur;
@@ -351,8 +351,9 @@ function startSplit(id){const sp=splits().find(s=>s.id===id);if(!sp)return;unloc
  if(S.cur&&S.cur.split&&S.cur.split!==sp.name&&S.cur.ex.some(e=>e.sets.length)){toast(`Finish your ${S.cur.split} workout first`);return}
  if(S.cur&&S.cur.split&&S.cur.split!==sp.name){S.cur=null}
  startCur(sp.name);for(const p of sp.ex)pushEx(p.n,p);persist();renderLog();
- document.querySelector('.log').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-function renderLog(){const c=S.cur,u=S.set.unit;
+ window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
+function heroUI(){$('hero').hidden=!S.cur&&!T.rs.on&&!T.sw.on}
+function renderLog(){const c=S.cur,u=S.set.unit;heroUI();
  $('finish').disabled=!c;
  $('todayH').textContent=c?.split?c.split+' day':'Today';
  if(!c)$('sess').lastChild.textContent='Not started';
@@ -542,17 +543,26 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 const SB=window.WT_SUPABASE;
 if(SB&&SB.url&&SB.anonKey){
  const acct=$('acct'),form=$('login'),msg=$('loginMsg');let sb=null,user=null;
- acct.hidden=false;
+ acct.hidden=false;let pendingBE=null;
+ /* Accounts need the owner's approval (wt_members.approved). Until then nothing syncs and data stays on this device. */
+ async function checkApproval(be){status('Checking account…');let ok=true;
+  try{const r=await sb.from('wt_members').select('approved').eq('user_id',user.id).maybeSingle();
+   if(r.error){if(!/wt_members|schema cache|does not exist/i.test(r.error.message||''))throw r.error}else ok=!!(r.data&&r.data.approved)}
+  catch(e){fail(e);pendingBE=be;return}
+  if(!user||be.who!=='sb:'+user.id)return;
+  if(ok){pendingBE=null;BE=be;form.hidden=true;pull()}else{pendingBE=be;BE=null;status('Waiting for approval');
+   form.hidden=false;form.querySelector('.addex').hidden=true;form.querySelector('label').hidden=true;msg.textContent='Your account is waiting for approval. Your workouts are saved on this device and will sync once you are approved.'}}
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pendingBE&&user)checkApproval(pendingBE)});
  const chk=r=>{if(r.error)throw r.error;return r.data};
  function setUser(u){user=u||null;
-  if(user){const uid=user.id;BE={who:'sb:'+uid,
+  if(user){const uid=user.id;const be={who:'sb:'+uid,
     getState:async()=>{const d=chk(await sb.from('wt_state').select('data').eq('user_id',uid).maybeSingle());return d?d.data:null},
     listW:async()=>chk(await sb.from('wt_workouts').select('data').eq('user_id',uid)).map(r=>r.data).filter(w=>w&&w.id),
     putState:async v=>chk(await sb.from('wt_state').upsert({user_id:uid,data:v,updated_at:new Date().toISOString()})),
     putW:async w=>chk(await sb.from('wt_workouts').upsert({user_id:uid,id:w.id,data:w,start_at:new Date(w.start).toISOString()},{onConflict:'user_id,id'})),
     delW:async id=>chk(await sb.from('wt_workouts').delete().eq('user_id',uid).eq('id',id))};
-   acct.textContent='Sign out';acct.title='Signed in as '+(user.email||'');form.hidden=true;pull()}
-  else{BE=null;acct.textContent='Sign in to sync';acct.title='';status('Saved on this device')}}
+   acct.textContent='Sign out';acct.title='Signed in as '+(user.email||'');form.hidden=true;checkApproval(be)}
+  else{BE=null;pendingBE=null;form.hidden=true;msg.textContent='';form.querySelector('.addex').hidden=false;form.querySelector('label').hidden=false;acct.textContent='Sign in to sync';acct.title='';status('Saved on this device')}}
  acct.onclick=async()=>{if(user){try{await sb.auth.signOut()}catch{}setUser(null);toast('Signed out. Your data stays on this device too.')}else{form.hidden=!form.hidden;if(!form.hidden)$('email').focus()}};
  form.addEventListener('submit',async e=>{e.preventDefault();if(!sb){msg.textContent='Still loading, try again in a moment.';return}
   const email=$('email').value.trim();if(!email)return;msg.textContent='Sending…';
