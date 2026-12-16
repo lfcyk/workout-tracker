@@ -4,6 +4,10 @@ A single-page workout tracker: a big clock (to the millisecond), a rest timer be
 
 Live site (once GitHub Pages is on): https://lfcyk.github.io/workout-tracker/
 
+## Timed exercises
+
+Exercises like planks, carries and hangs are counted in seconds instead of reps. Common ones are detected by name, and every exercise card and split row has a Reps/Time switch. Timed cards have a Start timer button that fills in the seconds for you.
+
 ## Sharing to Instagram
 
 Finish a workout and tap **Share** (or open a workout in History and tap **Share**). You get a 1080×1920 story image showing duration, volume and personal records (heavier weight, or more reps at your best weight, than any earlier workout), plus the app's link, in one of three styles:

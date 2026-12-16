@@ -86,13 +86,15 @@ input:focus,select:focus{border-color:var(--ink)}
 .ex header{display:flex;align-items:center;gap:8px}
 .ex h3{margin:0;font-size:16px;font-weight:700;line-height:1.1;margin-right:auto;overflow-wrap:anywhere}
 .ex .hint{font-size:14px;color:var(--grey);margin:-6px 0 0}
-.ex .rs{width:auto;flex:none;min-width:6.2em;min-height:44px;font-size:16px;padding:0 6px}
+.ex .rs{width:auto;flex:none;min-width:5.6em;min-height:44px;font-size:16px;padding:0 6px}
 .ex header h3{flex:1 1 0}
 .sets{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
 .sets li{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;align-items:center;gap:6px;border-bottom:1px solid var(--line);min-height:44px}
 .sets .n,.sets .t{color:var(--grey);font-size:14px}
 .sets b{font-size:15px}
 .addset{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.addset .timeit{grid-column:1/-1}.addset .timeit.on{background:var(--red);border-color:var(--red);color:var(--onred)}
+.ex .kd{width:auto;flex:none;min-height:44px;font-size:16px;padding:0 4px}
 .addset label{font-size:13px;color:var(--grey);display:grid;gap:2px}
 .empty{padding:20px 0 4px;color:var(--grey);max-width:60ch}
 .opts{display:flex;gap:10px 24px;flex-wrap:wrap;align-items:center;margin-top:24px;font-size:15px}
@@ -103,9 +105,9 @@ input:focus,select:focus{border-color:var(--ink)}
 .ex .go{flex:none;margin-top:auto}
 .sp .sname{flex:1 1 0;font-size:16px;font-weight:700;border-width:0 0 1px;padding:0 2px}
 .plan{list-style:none;margin:0;padding:0}
-.plan li{display:grid;grid-template-columns:minmax(0,1fr) .8em minmax(0,1fr) minmax(0,1.7fr) 40px;gap:4px 6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
-.plan li span{grid-column:1/5;font-weight:700;font-size:16px}
-.plan li .x{grid-row:1;grid-column:5}
+.plan li{display:grid;grid-template-columns:minmax(0,1fr) .8em minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.5fr) 36px;gap:4px 6px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0;font-size:15px}
+.plan li span{grid-column:1/6;font-weight:700;font-size:16px}
+.plan li .x{grid-row:1;grid-column:6}
 .plan li i{font-style:normal;color:var(--grey);text-align:center}
 .plan input,.plan select{min-height:44px;padding:0 2px;text-align:center;font-size:16px}
 .plan li.cap{font-size:12px;border:0;padding:0;min-height:0}
@@ -357,12 +359,18 @@ function frame(){const d=new Date();setTxt(clk,pad(d.getHours())+':'+pad(d.getMi
 
 /* ---------- workout log ---------- */
 const SUG=['Squat','Bench press','Deadlift','Overhead press','Pull-up','Barbell row','Lunge','Plank'];
+/* Timed exercises log seconds (s.sec) instead of reps (s.r). */
+const TIMED=/plank|carry|carries|hold|hang|wall sit|l-sit|hollow|bridge hold|isometric|sled|walk|run|row erg|bike|jump rope|stretch/i;
+const guessKind=n=>TIMED.test(n)?'time':'reps';
+const isT=e=>e&&e.k==='time';
+const fmtSet=s=>s.sec!=null?s.sec+'s'+(s.w?' × '+num(s.w):''):s.r+(s.w?'×'+num(s.w):'');
+const tgt=(sets,r,k)=>sets?`${sets}×${r?r+(k==='time'?'s':''):'?'}`:'';
 const toNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
 function lastFor(name){const k=low(name);for(const w of S.hist){const e=w.ex.find(x=>low(x.n)===k);if(e&&e.sets.length)return{w,e}}return null}
 function planFor(name){for(const sp of splits()){const p=sp.ex.find(x=>low(x.n)===low(name));if(p)return p}return null}
 function startCur(split){if(!S.cur)S.cur={id:uid('w'),start:now(),split:split||null,ex:[]};else if(split&&!S.cur.split)S.cur.split=split}
 function pushEx(name,p){name=String(name).trim().slice(0,60);if(!name)return -1;let i=S.cur.ex.findIndex(e=>low(e.n)===low(name));
- if(i<0){p=p||planFor(name);S.cur.ex.push({n:name,rest:p?.rest||S.set.rest,ts:p?.s||0,tr:p?.r||0,sets:[]});i=S.cur.ex.length-1}return i}
+ if(i<0){p=p||planFor(name);S.cur.ex.push({n:name,k:p?.k||guessKind(name),rest:p?.rest||S.set.rest,ts:p?.s||0,tr:p?.r||0,sets:[]});i=S.cur.ex.length-1}return i}
 function addEx(name){if(!name.trim())return;startCur();const i=pushEx(name);persist();renderLog();$('r'+i)?.focus()}
 function startSplit(id){const sp=splits().find(s=>s.id===id);if(!sp)return;unlock();
  if(S.cur&&S.cur.split&&S.cur.split!==sp.name&&S.cur.ex.some(e=>e.sets.length)){toast(`Finish your ${S.cur.split} workout first`);return}
@@ -380,23 +388,30 @@ function renderLog(){const c=S.cur,u=S.set.unit;heroUI();
  const names=[...new Set(S.hist.flatMap(w=>w.ex.map(e=>e.n)).concat(splits().flatMap(s=>s.ex.map(e=>e.n)),SUG))];$('exList').innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
  if(!c||!c.ex.length){$('exs').innerHTML=`<p class="empty">Start one of your splits above, or add a single exercise. Each set you log records reps, weight and how long you rested before it, and the rest timer starts on its own.</p>`;return}
  $('exs').innerHTML=c.ex.map((e,i)=>{const last=e.sets[e.sets.length-1],prev=lastFor(e.n);
-  const hint=[e.ts?`Target ${e.ts}×${e.tr||'?'}`:'',prev?`Last time ${day(prev.w.start)}: ${prev.e.sets.map(s=>s.r+(s.w?'×'+num(s.w):'')).join(', ')}`:''].filter(Boolean).join(' · ');
-  const pr=last||(prev&&prev.e.sets[Math.min(e.sets.length,prev.e.sets.length-1)])||{r:e.tr||'',w:''};
+  const tm=isT(e),hint=[e.ts?'Target '+tgt(e.ts,e.tr,e.k):'',prev?`Last time ${day(prev.w.start)}: ${prev.e.sets.map(fmtSet).join(', ')}`:''].filter(Boolean).join(' · ');
+  const pr=last||(prev&&prev.e.sets[Math.min(e.sets.length,prev.e.sets.length-1)])||{r:e.tr||'',sec:e.tr||'',w:''};
+  const pv=tm?(pr.sec??''):(pr.r??'');
   const done=e.ts&&e.sets.length>=e.ts;
-  return `<article class="ex"><header><h3>${esc(e.n)}</h3><select class="rs" data-i="${i}" aria-label="Rest after each ${esc(e.n)} set">${restOpts(e.rest||S.set.rest)}</select><button class="x" data-a="delEx" data-i="${i}" aria-label="Remove ${esc(e.n)}">Remove</button></header>
+  return `<article class="ex"><header><h3>${esc(e.n)}</h3><select class="kd" data-i="${i}" aria-label="Count ${esc(e.n)} in"><option value="reps"${tm?'':' selected'}>Reps</option><option value="time"${tm?' selected':''}>Time</option></select><select class="rs" data-i="${i}" aria-label="Rest after each ${esc(e.n)} set">${restOpts(e.rest||S.set.rest)}</select><button class="x" data-a="delEx" data-i="${i}" aria-label="Remove ${esc(e.n)}">×</button></header>
   ${hint?`<p class="hint">${esc(hint)}</p>`:''}
-  <ol class="sets">${e.sets.map((s,j)=>`<li><span class="n">${j+1}</span><span><b>${s.r}</b> reps</span><span><b>${num(s.w)}</b> ${u}</span><span class="t">${s.rs!=null?ms2(s.rs)+' rest':hm(s.t)}</span><button class="x" data-a="delSet" data-i="${i}" data-j="${j}" aria-label="Delete set ${j+1}">×</button></li>`).join('')}</ol>
-  <form class="addset" data-i="${i}"><label>Reps<input id="r${i}" inputmode="numeric" value="${esc(pr.r)}"></label><label>Weight (${u})<input id="w${i}" inputmode="decimal" value="${esc(pr.w===''?'':num(pr.w))}"></label><button type="submit" class="${done?'':'dark'}">Log set ${e.sets.length+1}${e.ts&&!done?' of '+e.ts:''}</button></form></article>`}).join('')}
+  <ol class="sets">${e.sets.map((s,j)=>`<li><span class="n">${j+1}</span><span>${s.sec!=null?`<b>${s.sec}</b> s`:`<b>${s.r}</b> reps`}</span><span>${s.sec!=null&&!s.w?'':`<b>${num(s.w)}</b> ${u}`}</span><span class="t">${s.rs!=null?ms2(s.rs)+' rest':hm(s.t)}</span><button class="x" data-a="delSet" data-i="${i}" data-j="${j}" aria-label="Delete set ${j+1}">×</button></li>`).join('')}</ol>
+  <form class="addset" data-i="${i}"><label>${tm?'Seconds':'Reps'}<input id="r${i}" inputmode="numeric" value="${esc(pv)}"></label><label>Weight (${u})<input id="w${i}" inputmode="decimal" value="${esc(pr.w===''?'':num(pr.w))}"></label><button type="submit" class="${done?'':'dark'}">Log set ${e.sets.length+1}${e.ts&&!done?' of '+e.ts:''}</button>${tm?`<button type="button" class="timeit${tickI===i?' on':''}" data-a="timeit" data-i="${i}">${tickI===i?'Stop timer':'Start timer'}</button>`:''}</form></article>`}).join('')}
 $('startrow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)startSplit(b.dataset.sp)});
 $('addex').addEventListener('submit',e=>{e.preventDefault();addEx($('exName').value);$('exName').value=''});
 $('sugg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)addEx(b.dataset.n)});
-$('exs').addEventListener('change',e=>{const s=e.target.closest('select.rs');if(!s)return;S.cur.ex[+s.dataset.i].rest=+s.value;persist()});
+$('exs').addEventListener('change',e=>{const s=e.target.closest('select.rs,select.kd');if(!s)return;const ex=S.cur.ex[+s.dataset.i];if(s.classList.contains('kd')){ex.k=s.value;if(tickI===+s.dataset.i)stopTick();persist();renderLog();return}ex.rest=+s.value;persist()});
+let tick=null,tickI=-1,tickT0=0;
+function stopTick(){clearInterval(tick);tick=null;const i=tickI;tickI=-1;return i}
+function startTick(i){if(tick)stopTick();tickI=i;tickT0=now();unlock();tick=setInterval(()=>{const el=$('r'+tickI);if(el)el.value=Math.floor((now()-tickT0)/1000)},200)}
 $('exs').addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=+f.dataset.i,ex=S.cur.ex[i];
+ if(tickI===i){$('r'+i).value=Math.floor((now()-tickT0)/1000);stopTick()}
  const r=Math.round(toNum($('r'+i).value)),w=toNum($('w'+i).value);if(!r){$('r'+i).focus();return}
  const t=now(),prevT=Math.max(0,...S.cur.ex.flatMap(x=>x.sets.map(s=>s.t)));
- ex.sets.push({r,w,t,rs:prevT?t-prevT:null});persist();renderLog();unlock();
+ ex.sets.push(isT(ex)?{sec:r,w,t,rs:prevT?t-prevT:null}:{r,w,t,rs:prevT?t-prevT:null});persist();renderLog();unlock();
  if(S.set.auto)rsFresh(ex.rest||S.set.rest,ex.n)});
-$('exs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.i,before=JSON.stringify(S.cur);
+$('exs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.i;
+ if(b.dataset.a==='timeit'){if(tickI===i){const sec=Math.floor((now()-tickT0)/1000),w=$('w'+i)?.value;stopTick();renderLog();$('r'+i).value=sec;if(w!=null&&$('w'+i))$('w'+i).value=w}else{const w=$('w'+i)?.value;startTick(i);renderLog();$('r'+i).value=0;if(w!=null&&$('w'+i))$('w'+i).value=w}return}
+ if(tickI>=0)stopTick();const before=JSON.stringify(S.cur);
  const undo=()=>{S.cur=JSON.parse(before);persist();renderLog()};
  if(b.dataset.a==='delSet'){S.cur.ex[i].sets.splice(+b.dataset.j,1);toast('Set deleted',undo)}
  else{const n=S.cur.ex[i].n;S.cur.ex.splice(i,1);toast(n+' removed',undo)}
@@ -409,18 +424,18 @@ $('finish').addEventListener('click',()=>{const c=S.cur;if(!c)return;const befor
 /* ---------- splits ---------- */
 function ownSplits(){if(!S.splits)S.splits=clone(DEF);return S.splits}
 function renderSplits(){const L=splits();
- $('splitNote').textContent=S.splits?'Each split keeps its exercises with target sets, reps and the rest after each set. Start one from the section above.':'These three are examples to get you going. Edit, delete or add to them and your version is saved.';
+ $('splitNote').textContent=S.splits?'Each split keeps its exercises with target sets, reps or seconds, and the rest after each set. Start one from the section above.':'These three are examples to get you going. Edit, delete or add to them and your version is saved.';
  $('splits').innerHTML=L.map(sp=>`<article class="ex sp" data-sid="${esc(sp.id)}"><header><input class="sname" value="${esc(sp.name)}" aria-label="Split name" maxlength="30"><button class="x" data-a="delSplit">Delete</button></header>
-  <ol class="plan">${sp.ex.length?`<li class="cap"><i>Sets</i><i></i><i>Reps</i><i>Rest after set</i><i></i></li>`:''}${sp.ex.map((p,k)=>`<li data-k="${k}"><span>${esc(p.n)}</span><input data-f="s" inputmode="numeric" value="${p.s||''}" aria-label="${esc(p.n)} sets"><i>×</i><input data-f="r" inputmode="numeric" value="${p.r||''}" aria-label="${esc(p.n)} reps"><select data-f="rest" aria-label="${esc(p.n)} rest">${restOpts(p.rest||S.set.rest)}</select><button class="x" data-a="delPlan" aria-label="Remove ${esc(p.n)}">×</button></li>`).join('')}</ol>
+  <ol class="plan">${sp.ex.length?`<li class="cap"><i>Sets</i><i></i><i>Target</i><i>Count</i><i>Rest</i><i></i></li>`:''}${sp.ex.map((p,k)=>`<li data-k="${k}"><span>${esc(p.n)}</span><input data-f="s" inputmode="numeric" value="${p.s||''}" aria-label="${esc(p.n)} sets"><i>×</i><input data-f="r" inputmode="numeric" value="${p.r||''}" aria-label="${esc(p.n)} target ${(p.k||guessKind(p.n))==='time'?'seconds':'reps'}"><select data-f="k" aria-label="${esc(p.n)} counted in"><option value="reps"${(p.k||guessKind(p.n))==='time'?'':' selected'}>reps</option><option value="time"${(p.k||guessKind(p.n))==='time'?' selected':''}>sec</option></select><select data-f="rest" aria-label="${esc(p.n)} rest">${restOpts(p.rest||S.set.rest)}</select><button class="x" data-a="delPlan" aria-label="Remove ${esc(p.n)}">×</button></li>`).join('')}</ol>
   <form class="addex"><input list="exList" placeholder="Add exercise" aria-label="Add exercise to ${esc(sp.name)}" autocomplete="off"><button type="submit">Add</button></form>
   <button class="go" data-a="startSplit">Start ${esc(sp.name)}</button></article>`).join('')||`<p class="empty">No splits yet. Tap New split to make one.</p>`}
 const spIdx=el=>{const a=el.closest('[data-sid]');return a?splits().findIndex(s=>s.id===a.dataset.sid):-1};
 const focusSplit=(k,sel)=>document.querySelectorAll('#splits [data-sid]')[k]?.querySelector(sel)?.focus();
 $('splits').addEventListener('change',e=>{const t=e.target,k=spIdx(t);if(k<0)return;
  if(t.classList.contains('sname')){const sp=ownSplits()[k],old=sp.name;sp.name=t.value.trim().slice(0,30)||'Split';if(S.cur?.split===old)S.cur.split=sp.name;persist();renderLog();return}
- const f=t.dataset.f;if(!f)return;const j=+t.closest('li').dataset.k;ownSplits()[k].ex[j][f]=Math.max(0,Math.round(toNum(t.value)));persist()});
+ const f=t.dataset.f;if(!f)return;const j=+t.closest('li').dataset.k;ownSplits()[k].ex[j][f]=f==='k'?t.value:Math.max(0,Math.round(toNum(t.value)));persist()});
 $('splits').addEventListener('submit',e=>{e.preventDefault();const k=spIdx(e.target);if(k<0)return;const n=e.target.querySelector('input').value.trim().slice(0,60);if(!n)return;
- const sp=ownSplits()[k];if(!sp.ex.some(x=>low(x.n)===low(n))){const p=planFor(n);sp.ex.push({n,s:p?.s||3,r:p?.r||10,rest:p?.rest||S.set.rest})}
+ const sp=ownSplits()[k];if(!sp.ex.some(x=>low(x.n)===low(n))){const p=planFor(n);{const k2=p?.k||guessKind(n);sp.ex.push({n,k:k2,s:p?.s||3,r:p?.r||(k2==='time'?45:10),rest:p?.rest||S.set.rest})}}
  persist();renderSplits();renderLog();focusSplit(k,'form input')});
 $('splits').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,k=spIdx(b);if(k<0)return;
  if(a==='startSplit'){startSplit(splits()[k].id);return}
@@ -432,7 +447,7 @@ $('newSplit').onclick=()=>{const L=ownSplits();L.push({id:uid('s'),name:'New spl
  const n=document.querySelectorAll('#splits .sname')[L.length-1];if(n){n.focus();n.select()}};
 
 /* ---------- history ---------- */
-const vol=w=>w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+s.r*s.w,0),0);
+const vol=w=>w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(s.r||0)*(s.w||0),0),0);
 const nsets=w=>w.ex.reduce((a,e)=>a+e.sets.length,0);
 const avgRest=sets=>{const r=sets.map(s=>s.rs).filter(v=>v!=null);return r.length?r.reduce((a,b)=>a+b,0)/r.length:null};
 let hf='';
@@ -467,7 +482,7 @@ function renderHist(){const u=S.set.unit;renderCal();
  const H=S.hist.filter(w=>!hf||w.split===hf);
  if(!H.length){$('hist').innerHTML=`<p class="empty">Finished workouts land here with their split, time, sets, reps, weight and rest.</p>`;return}
  $('hist').innerHTML=H.map(w=>`<details data-wid="${esc(w.id)}"><summary><b>${esc(day(w.start))}, ${hm(w.start)}${w.split?`<em>${esc(w.split)}</em>`:''}</b><span>${dur(w.end-w.start)}</span><span class="hx">${nsets(w)} ${nsets(w)===1?'set':'sets'}</span><span class="hx">${Math.round(vol(w)).toLocaleString()} ${u}</span></summary>
-  <div class="det">${w.ex.map(e=>{const ar=avgRest(e.sets);return `<p><b>${esc(e.n)}</b> · ${e.sets.length} ${e.sets.length===1?'set':'sets'}<small>${e.sets.map(s=>s.r+(s.w?'×'+num(s.w):'')+(s.rs!=null?' ('+ms2(s.rs)+' rest)':'')).join(', ')}${ar!=null?' · average rest '+ms2(ar):''}</small></p>`}).join('')}<div class="acts"><button data-share="${esc(w.id)}">Share</button><button data-id="${esc(w.id)}">Delete workout</button></div></div></details>`).join('')}
+  <div class="det">${w.ex.map(e=>{const ar=avgRest(e.sets);return `<p><b>${esc(e.n)}</b> · ${e.sets.length} ${e.sets.length===1?'set':'sets'}<small>${e.sets.map(s=>fmtSet(s)+(s.rs!=null?' ('+ms2(s.rs)+' rest)':'')).join(', ')}${ar!=null?' · average rest '+ms2(ar):''}</small></p>`}).join('')}<div class="acts"><button data-share="${esc(w.id)}">Share</button><button data-id="${esc(w.id)}">Delete workout</button></div></div></details>`).join('')}
 $('hfilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;renderHist()});
 $('hist').addEventListener('click',e=>{const sh=e.target.closest('button[data-share]');if(sh){const w=S.hist.find(x=>x.id===sh.dataset.share);if(w)openShare(w);return}
  const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id,i=S.hist.findIndex(w=>w.id===id);if(i<0)return;const w=S.hist[i];
@@ -482,7 +497,7 @@ function recordsIn(w){const out=[];
   if(!prev.length||!e.sets.length)continue;
   const pw=Math.max(...prev.map(s=>s.w)),cw=Math.max(...e.sets.map(s=>s.w));
   if(cw>pw){out.push({n:e.n,txt:num(cw)+' '+S.set.unit});continue}
-  if(cw===pw){const pr=Math.max(...prev.filter(s=>s.w===pw).map(s=>s.r)),cr=Math.max(...e.sets.filter(s=>s.w===cw).map(s=>s.r));if(cr>pr)out.push({n:e.n,txt:cr+' reps'+(cw?' at '+num(cw)+' '+S.set.unit:'')})}}
+  if(cw===pw){const f=isT(e)?'sec':'r',pr=Math.max(...prev.filter(s=>s.w===pw).map(s=>s[f]||0)),cr=Math.max(...e.sets.filter(s=>s.w===cw).map(s=>s[f]||0));if(cr>pr)out.push({n:e.n,txt:cr+(f==='sec'?' s':' reps')+(cw?' at '+num(cw)+' '+S.set.unit:'')})}}
  return out}
 const APP_LINK=/github\.io$/.test(location.hostname)?(location.host+location.pathname).replace(/\/(index\.html)?$/,''):'lfcyk.github.io/workout-tracker';
 function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',red='#ff2d4b';let y=0;
