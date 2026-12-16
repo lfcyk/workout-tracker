@@ -28,3 +28,10 @@ create policy "own workouts" on public.wt_workouts
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+-- Let signed-in users reach the tables through the API. Row level security above
+-- still limits each person to their own rows. (Newer Supabase projects don't
+-- grant this automatically.)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.wt_state to authenticated;
+grant select, insert, update, delete on public.wt_workouts to authenticated;
