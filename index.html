@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="wt-build" content="2026-12-16-1505">
+<meta name="wt-build" content="2026-12-16-1507">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -519,8 +519,8 @@ function recordsIn(w){const out=[];
   if(cw===pw){const f=isT(e)?'sec':'r',pr=Math.max(...prev.filter(s=>s.w===pw).map(s=>s[f]||0)),cr=Math.max(...e.sets.filter(s=>s.w===cw).map(s=>s[f]||0));if(cr>pr)out.push({n:e.n,txt:cr+(f==='sec'?' s':' reps')+(cw?' at '+num(cw)+' '+S.set.unit:'')})}}
  return out}
 const APP_LINK=/github\.io$/.test(location.hostname)?(location.host+location.pathname).replace(/\/(index\.html)?$/,''):'lfcyk.github.io/workout-tracker';
-/* App logo (bench press, design E) drawn in white for the share card; the plate ring and hub are cut out. */
-let LOGO_C=null;function logoCanvas(){if(LOGO_C)return LOGO_C;const c=document.createElement('canvas');c.width=c.height=264;const x=c.getContext('2d');x.scale(3,3);x.translate(-6,-6);x.fillStyle='#fff';
+/* App logo (bench press, design E) drawn in red for the share card; the plate ring and hub are cut out. */
+let LOGO_C=null;function logoCanvas(){if(LOGO_C)return LOGO_C;const c=document.createElement('canvas');c.width=c.height=264;const x=c.getContext('2d');x.scale(3,3);x.translate(-6,-6);x.fillStyle='#ff2d4b';
  const P=d=>x.fill(new Path2D(d)),C=(cx,cy,r)=>{x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
  C(36,25,18);P('M27 62 C28 54 31 48 34 42 L38 42 C38 49 38 55 38 62 Z');C(17,62,6);
  P('M23 66 C25 58 33 55 42 56 C50 57 56 60 62 63 L62 69 L23 69 Z');P('M58 62 C64 57 70 52 76 50 C80 49 83 52 82 56 C78 60 70 65 62 69 Z');
@@ -536,7 +536,7 @@ function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',re
  const st=[['Duration',dur(w.end-w.start)],['Volume',Math.round(vol(w)).toLocaleString()+' '+u],['Records',String(rec.length)]];
  const cw=(W-2*P)/3;y+=70;st.forEach(([l],i)=>t(l,500,30,white,P+i*cw,.75));
  y+=74;st.forEach(([l,v],i)=>{const vs=fitFont(x,v,700,64,cw-28);t(v,700,vs,l==='Records'&&rec.length?red:white,P+i*cw)});
- y+=90;const LS=48;if(!dry){x.globalAlpha=.9;x.drawImage(logoCanvas(),P,y-LS+10,LS,LS);x.globalAlpha=1}t(APP_LINK,500,30,white,P+LS+16,.75);
+ y+=90;const LS=48;if(!dry){x.drawImage(logoCanvas(),P,y-LS+10,LS,LS);x.globalAlpha=1}t(APP_LINK,500,30,white,P+LS+16,.75);
  return y+30}
 async function renderShare(){const n=++shN;$('shGo').disabled=true;
  $('shStyle').innerHTML=SH_STYLES.map(([k,l])=>`<button class="chip${shStyle===k?' sel':''}" data-k="${k}">${l}</button>`).join('');
