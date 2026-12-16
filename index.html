@@ -472,7 +472,7 @@ $('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remo
 S.dirty=S.dirty||[];S.gone=S.gone||[];
 let BE=null,wq=Promise.resolve(),dt;
 const status=t=>{$('sync').textContent=t};
-const ok=()=>status(BE?'Synced':'Saved on this device'),fail=e=>{console.warn(e);status('Offline, saved on this device')};
+const ok=()=>status(BE?'Synced':'Saved on this device'),fail=e=>{console.warn(e);const m=String(e?.message||e?.code||e||'').slice(0,90);status(navigator.onLine===false?'Offline, saved on this device':'Sync error: '+m);$('sync').title=JSON.stringify(e)};
 const q=fn=>{wq=wq.then(fn).then(ok,fail);return wq};
 const saveLocal=()=>ls.set(LSK,S);
 const stateV=()=>clone({cur:S.cur,set:S.set,splits:S.splits,u:S.u});
