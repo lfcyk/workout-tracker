@@ -34,7 +34,7 @@ On iPhone, open the site in Safari, tap Share, then **Add to Home Screen**. On A
 
 - **Progress** (in History): pick an exercise to chart its top weight or estimated 1 rep max (Epley) per workout, or best hold for timed exercises. Tap the chart for exact values, or open "Show numbers".
 - **Suggested next** (on each exercise card, tap to open): based on last time. If you hit the target reps on every set, it adds 2.5 kg (5 lb); otherwise it keeps the weight. Timed exercises add 5 seconds.
-- **Suggested weight** (for exercises you haven't logged yet): a rough starting weight from strength standards, your latest body weight and your experience level (in the options under Today).
+- **Suggested weight** (for exercises you haven't logged yet): a rough starting weight from strength standards, your latest body weight and your experience level (in Settings at the bottom of the page).
 - **Body weight**: log it once a day; it syncs with everything else and has its own chart.
 - **Back up**: download workouts or body weight as CSV.
 
