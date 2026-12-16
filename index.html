@@ -374,7 +374,7 @@ function pushEx(name,p){name=String(name).trim().slice(0,60);if(!name)return -1;
 function addEx(name){if(!name.trim())return;startCur();const i=pushEx(name);persist();renderLog();$('r'+i)?.focus()}
 function startSplit(id){const sp=splits().find(s=>s.id===id);if(!sp)return;unlock();
  if(S.cur&&S.cur.split&&S.cur.split!==sp.name&&S.cur.ex.some(e=>e.sets.length)){toast(`Finish your ${S.cur.split} workout first`);return}
- if(S.cur&&S.cur.split&&S.cur.split!==sp.name){S.cur=null}
+ if(S.cur&&S.cur.split&&S.cur.split!==sp.name){S.cur=null;resetTimers()}
  startCur(sp.name);for(const p of sp.ex)pushEx(p.n,p);persist();renderLog();
  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
 function heroUI(){$('hero').hidden=!S.cur}
@@ -416,7 +416,9 @@ $('exs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
  if(b.dataset.a==='delSet'){S.cur.ex[i].sets.splice(+b.dataset.j,1);toast('Set deleted',undo)}
  else{const n=S.cur.ex[i].n;S.cur.ex.splice(i,1);toast(n+' removed',undo)}
  persist();renderLog()});
-$('finish').addEventListener('click',()=>{const c=S.cur;if(!c)return;const before=clone(c);c.ex=c.ex.filter(e=>e.sets.length);
+/* Ending a workout (finish, discard, or finished on another device) clears every timer so nothing keeps running or beeping. */
+function resetTimers(){if(tickI>=0)stopTick();if(T.rs.on||T.rs.left!==T.rs.dur||T.rs.for)rsReset();if(T.sw.on||T.sw.acc||T.sw.laps.length)swReset()}
+$('finish').addEventListener('click',()=>{const c=S.cur;if(!c)return;const before=clone(c);c.ex=c.ex.filter(e=>e.sets.length);resetTimers();
  if(!c.ex.length){S.cur=null;persist();renderLog();toast('Empty workout discarded',()=>{S.cur=before;persist();renderLog()});return}
  c.end=now();S.hist.unshift(c);S.cur=null;persist();dbPutW(c);renderLog();renderHist();
  toast('Workout saved',()=>{S.hist=S.hist.filter(w=>w.id!==c.id);S.cur=before;persist();dbDelW(c.id);renderLog();renderHist()},()=>openShare(c))});
@@ -562,7 +564,7 @@ function dbDelW(id){S.dirty=S.dirty.filter(x=>x!==id);if(!S.gone.includes(id))S.
 let pulling=false;
 async function pull(){const b=BE;if(!b||pulling)return;pulling=true;status('Syncing…');
  try{const [st,list]=await Promise.all([b.getState(),b.listW()]);
-  if(st&&(st.u||0)>S.u){S.cur=st.cur?clone(st.cur):null;S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);S.u=st.u}
+  if(st&&(st.u||0)>S.u){const had=!!S.cur;S.cur=st.cur?clone(st.cur):null;if(had&&!S.cur)resetTimers();S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);S.u=st.u}
   else if(st===null||(st&&S.u>(st.u||0)))q(()=>b.putState(stateV()));
   if(list){const first=S.who!==b.who,ids=new Set(list.map(w=>w.id));
    const keep=S.hist.filter(h=>!ids.has(h.id)&&(first||S.dirty.includes(h.id)));
