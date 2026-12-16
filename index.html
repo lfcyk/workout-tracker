@@ -229,7 +229,6 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
   <div class="opts">
    <label><input type="checkbox" id="optAuto"> Start rest when I log a set</label>
    <label><input type="checkbox" id="optSnd"> Beep at end of rest</label>
-   <label>Auto-finish after <select id="optEnd"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="0">Never</option></select></label>
    <label>Weight in <select id="optUnit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
   </div>
  </div>
@@ -434,7 +433,7 @@ $('finish').addEventListener('click',()=>finishWorkout());
 /* A workout left open (tab closed, forgotten) is finished the next time the app is open on any device,
    once nothing has been logged for S.set.endH hours. It ends at the last logged set, not when the app reopens. */
 const lastAct=c=>Math.max(c.start,...c.ex.flatMap(e=>e.sets.map(s=>s.t)));
-function autoFinish(){const c=S.cur,h=S.set.endH??3;if(!c||!h)return;if(BE&&syncedBE!==BE)return;/* wait for the server's copy, another device may still be logging */const last=lastAct(c);
+function autoFinish(){const c=S.cur,h=3;if(!c)return;/* fixed: 3 hours idle, or a new day */if(BE&&syncedBE!==BE)return;/* wait for the server's copy, another device may still be logging */const last=lastAct(c);
  /* Also close it once the day has changed, unless something was logged in the last hour (a session running past midnight). */
  const newDay=dkey(last)!==dkey(now())&&now()-last>3600000;
  if(now()-last>h*3600000||newDay)finishWorkout(last===c.start?c.start:last,true)}
@@ -562,10 +561,9 @@ $('shGo').onclick=async()=>{if(!shBlob)return;const f=new File([shBlob],$('shDl'
  else{$('shHint').textContent='This browser cannot open the share menu. Use Save image, then post it from your photos.'}};
 
 /* ---------- options ---------- */
-function optsUI(){$('optEnd').value=String(S.set.endH??3);$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit}
+function optsUI(){$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit}
 $('optAuto').onchange=e=>{S.set.auto=e.target.checked;persist()};
 $('optSnd').onchange=e=>{S.set.snd=e.target.checked;persist();if(S.set.snd){unlock();tone(880,.12)}};
-$('optEnd').onchange=e=>{S.set.endH=+e.target.value;persist();autoFinish()};
 $('optUnit').onchange=e=>{S.set.unit=e.target.value;persist();renderLog();renderHist()};
 
 /* ---------- toast ---------- */
