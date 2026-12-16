@@ -2,12 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="wt-build" content="2026-12-16-1518">
+<meta name="wt-build" content="2026-12-16-1530">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0e0e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workout">
 <meta name="claude:search" content="A workout tracker with a huge clock showing time to the millisecond, a rest timer between sets and a smaller stopwatch. You build splits such as push, pull and legs, start a workout from one, and log reps, weight and the rest taken before every set. Finished workouts go into a history you can filter by split, with weekly totals. Clean white layout with huge black numerals and red controls, like a gym interval timer or lifting log app.">
 <script src="config.js"></script>
 <script>
@@ -118,6 +124,33 @@ input:focus,select:focus{border-color:var(--ink)}
 .plan li.cap{font-size:12px;border:0;padding:0;min-height:0}
 .plan li.cap i{font-size:12px}
 .note{font-size:15px;color:var(--grey);margin:0}
+.chart{position:relative;margin:4px 0 6px;padding-top:30px;max-width:720px;touch-action:pan-y}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--grey);font-size:12px;font-family:inherit;font-variant-numeric:tabular-nums}
+.chart .ln{fill:none;stroke:var(--red);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .pt{fill:var(--red);stroke:var(--bg);stroke-width:2}
+.chart .pt.on{stroke:var(--ink)}
+.chart .ch{stroke:var(--grey);stroke-width:1;stroke-dasharray:3 3}
+.chart .tip{position:absolute;top:0;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;padding:4px 8px;white-space:nowrap;pointer-events:none}
+.chart .empty{padding:8px 0}
+.prog{max-width:720px;margin:0 0 28px;border-top:1px solid var(--ink);padding-top:10px}
+.prog .row{gap:8px 10px}
+.prog h3,.bwh h3{margin:0 auto 0 0;font-size:15px;font-weight:600}
+.prog select{width:auto;max-width:100%}
+.tbl{font-size:14px;color:var(--grey);margin-top:6px}
+.tbl summary,.sgd summary{cursor:pointer;min-height:32px;display:flex;align-items:center;width:max-content}
+.tbl ol{margin:4px 0 0;padding-left:20px;font-variant-numeric:tabular-nums}
+.sgd{font-size:14px;color:var(--grey);margin:-2px 0 6px}
+.sgd summary{list-style:none;font-size:13px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.sgd summary::-webkit-details-marker{display:none}
+.sgd p{margin:2px 0 4px;max-width:60ch}
+#bwForm{max-width:420px}
+.bwl{list-style:none;padding:0;margin:8px 0 0;max-width:560px;font-variant-numeric:tabular-nums}
+.bwl li{display:grid;grid-template-columns:minmax(0,1fr) auto 4.5em 44px;align-items:center;gap:8px;border-bottom:1px solid var(--line);min-height:44px;font-size:15px}
+.bwl .t{color:var(--grey);text-align:right;font-size:14px}
+.exp{margin-top:24px;gap:8px}
+.exp button{font-size:14px;min-height:40px}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 16px;border-top:1px solid var(--ink)}
 .stats div{padding-top:8px}
 .stats b{display:block;font-size:clamp(22px,3.5vw,30px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
@@ -229,6 +262,9 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
   <div class="opts">
    <label><input type="checkbox" id="optAuto"> Start rest when I log a set</label>
    <label><input type="checkbox" id="optSnd"> Beep at end of rest</label>
+   <label><input type="checkbox" id="optNote"> Notify me when rest ends</label>
+   <label><input type="checkbox" id="optAwake"> Keep screen on during a workout</label>
+   <label>Experience <select id="optLvl"><option value="beginner">Beginner</option><option value="novice">Novice</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select></label>
    <label>Weight in <select id="optUnit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
   </div>
  </div>
@@ -251,8 +287,25 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
    <div class="calg" id="calG"></div>
    <p class="note" id="calN"></p>
   </div>
+  <div class="prog" id="prog" hidden>
+   <div class="row"><h3>Progress</h3><select id="pgEx" aria-label="Exercise to chart"></select></div>
+   <div class="row" id="pgM" style="margin-top:8px"></div>
+   <div class="chart" id="pgChart"></div>
+   <p class="note" id="pgN"></p>
+   <details class="tbl"><summary>Show numbers</summary><ol id="pgT"></ol></details>
+  </div>
   <div class="row" id="hfilt"></div>
   <div id="hist"></div>
+ </div>
+</section>
+
+<section class="band log main">
+ <div class="wrap">
+  <h2 style="margin-bottom:14px">Body weight</h2>
+  <form class="addex" id="bwForm"><input id="bwIn" inputmode="decimal" placeholder="Today's weight" aria-label="Body weight" autocomplete="off"><button type="submit">Log</button></form>
+  <div class="chart" id="bwChart"></div>
+  <ol class="bwl" id="bwList"></ol>
+  <div class="row exp"><span class="note" style="margin-right:4px">Back up</span><button id="csvW">Workouts (CSV)</button><button id="csvB">Body weight (CSV)</button></div>
  </div>
 </section>
 
@@ -290,7 +343,7 @@ const now=()=>Date.now();
 const uid=p=>p+now().toString(36)+Math.random().toString(36).slice(2,6);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const low=s=>String(s).toLowerCase();
-const LSK='wt.v1',LST='wt.timers.v1';
+const LSK='wt.v1',LST='wt.timers.v1',LSN='wt.notify';
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 
 const DEF=[['Push',[['Bench press',3,8,120],['Overhead press',3,8,120],['Incline dumbbell press',3,10,90],['Triceps pushdown',3,12,60]]],
@@ -299,10 +352,10 @@ const DEF=[['Push',[['Bench press',3,8,120],['Overhead press',3,8,120],['Incline
  .map(([name,ex])=>({id:'d-'+low(name),name,ex:ex.map(([n,s,r,rest])=>({n,s,r,rest}))}));
 
 const S=Object.assign({cur:null,hist:[],splits:null,set:{},u:0},ls.get(LSK)||{});
-S.set=Object.assign({unit:'kg',rest:90,auto:true,snd:true,endH:3},S.set);
+S.set=Object.assign({unit:'kg',rest:90,auto:true,snd:true,endH:3,awake:true,lvl:'beginner'},S.set);S.bw=S.bw||[];
 const splits=()=>S.splits||DEF;
 const T=Object.assign({sw:{on:false,t0:0,acc:0,laps:[]},rs:{on:false,end:0,left:S.set.rest*1000,dur:S.set.rest*1000,for:''}},ls.get(LST)||{});
-const saveT=()=>ls.set(LST,T);
+let raT=null;const saveT=()=>{ls.set(LST,T);restAlarm()};
 
 /* ---------- formatting ---------- */
 function parts(ms){ms=Math.max(0,Math.floor(ms));const h=Math.floor(ms/3600000),m=Math.floor(ms/60000)%60,s=Math.floor(ms/1000)%60;return[(h?h+':'+pad(m):pad(m))+':'+pad(s),'.'+pad(ms%1000,3)]}
@@ -383,7 +436,7 @@ function startSplit(id){const sp=splits().find(s=>s.id===id);if(!sp)return;unloc
  if(S.cur&&S.cur.split&&S.cur.split!==sp.name){S.cur=null;resetTimers()}
  startCur(sp.name);for(const p of sp.ex)pushEx(p.n,p);persist();renderLog();
  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-function heroUI(){$('hero').hidden=!S.cur}
+function heroUI(){$('hero').hidden=!S.cur;wakeUI()}
 function renderLog(){const c=S.cur,u=S.set.unit;heroUI();
  $('finish').disabled=!c;
  $('todayH').textContent=c?.split?c.split+' day':'Today';
@@ -395,11 +448,14 @@ function renderLog(){const c=S.cur,u=S.set.unit;heroUI();
  if(!c||!c.ex.length){$('exs').innerHTML=`<p class="empty">Start one of your splits above, or add a single exercise. Each set you log records reps, weight and how long you rested before it, and the rest timer starts on its own.</p>`;return}
  $('exs').innerHTML=c.ex.map((e,i)=>{const last=e.sets[e.sets.length-1],prev=lastFor(e.n);
   const tm=isT(e),hint=[e.ts?'Target '+tgt(e.ts,e.tr,e.k):'',prev?`Last time ${day(prev.w.start)}: ${prev.e.sets.map(fmtSet).join(', ')}`:''].filter(Boolean).join(' · ');
-  const pr=last||(prev&&prev.e.sets[Math.min(e.sets.length,prev.e.sets.length-1)])||{r:e.tr||'',sec:e.tr||'',w:''};
+  const sg=nextSet(e,prev),std=sg?null:startStd(e);
+  const pr=last||(sg&&{r:sg.r,sec:sg.sec,w:sg.w})||(prev&&prev.e.sets[Math.min(e.sets.length,prev.e.sets.length-1)])||{r:e.tr||'',sec:e.tr||'',w:''};
+  const sgTxt=e.sets.length?'':sg?sg.txt:std;
   const pv=tm?(pr.sec??''):(pr.r??'');
   const done=e.ts&&e.sets.length>=e.ts;
   return `<article class="ex"><header><h3>${esc(e.n)}</h3><select class="kd" data-i="${i}" aria-label="Count ${esc(e.n)} in"><option value="reps"${tm?'':' selected'}>Reps</option><option value="time"${tm?' selected':''}>Time</option></select><select class="rs" data-i="${i}" aria-label="Rest after each ${esc(e.n)} set">${restOpts(e.rest||S.set.rest)}</select><button class="x" data-a="delEx" data-i="${i}" aria-label="Remove ${esc(e.n)}">×</button></header>
   ${hint?`<p class="hint">${esc(hint)}</p>`:''}
+  ${sgTxt?`<details class="sgd" data-n="${esc(low(e.n))}"${sgOpen.has(low(e.n))?' open':''}><summary>${sg?'Suggested next':'Suggested weight'}</summary><p>${esc(sgTxt)}</p></details>`:''}
   <ol class="sets">${e.sets.map((s,j)=>`<li><span class="n">${j+1}</span><span>${s.sec!=null?`<b>${s.sec}</b> s`:`<b>${s.r}</b> reps`}</span><span>${s.sec!=null&&!s.w?'':`<b>${num(s.w)}</b> ${u}`}</span><span class="t">${s.rs!=null?ms2(s.rs)+' rest':hm(s.t)}</span><button class="x" data-a="delSet" data-i="${i}" data-j="${j}" aria-label="Delete set ${j+1}">×</button></li>`).join('')}</ol>
   <form class="addset" data-i="${i}"><label>${tm?'Seconds':'Reps'}<input id="r${i}" inputmode="numeric" value="${esc(pv)}"></label><label>Weight (${u})<input id="w${i}" inputmode="decimal" value="${esc(pr.w===''?'':num(pr.w))}"></label><button type="submit" class="${done?'':'dark'}">Log set ${e.sets.length+1}${e.ts&&!done?' of '+e.ts:''}</button>${tm?`<button type="button" class="timeit${tickI===i?' on':''}" data-a="timeit" data-i="${i}">${tickI===i?'Stop timer':'Start timer'}</button>`:''}</form></article>`}).join('')}
 $('startrow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)startSplit(b.dataset.sp)});
@@ -438,6 +494,117 @@ function autoFinish(){const c=S.cur,h=5;if(!c)return;/* fixed: 5 hours idle, or 
  const newDay=dkey(last)!==dkey(now())&&now()-last>3600000;
  if(now()-last>h*3600000||newDay)finishWorkout(last===c.start?c.start:last,true)}
 setInterval(autoFinish,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoFinish()});
+
+/* ---------- suggestions ---------- */
+/* Next set: progressive overload from last time. Hidden behind a small "Suggested" link on each card. */
+const sgOpen=new Set();
+$('exs').addEventListener('toggle',e=>{const d=e.target;if(!d.matches?.('details.sgd'))return;d.open?sgOpen.add(d.dataset.n):sgOpen.delete(d.dataset.n)},true);
+const roundTo=(v,st)=>Math.max(0,Math.floor(v/st+1e-9)*st);
+function nextSet(e,prev){if(!prev)return null;const u=S.set.unit,ps=prev.e.sets,inc=u==='lb'?5:2.5;
+ if(isT(e)){const ts=ps.filter(s=>s.sec!=null);if(!ts.length)return null;const b=Math.max(...ts.map(s=>s.sec)),w=Math.max(...ts.map(s=>s.w||0));
+  return{sec:b+5,w:w||'',txt:`Try ${b+5}s${w?' with '+num(w)+' '+u:''}, 5 seconds longer than your best last time (${b}s).`}}
+ const rs=ps.filter(s=>s.r!=null);if(!rs.length)return null;
+ const wt=Math.max(...rs.map(s=>s.w||0)),atW=rs.filter(s=>(s.w||0)===wt),best=Math.max(...atW.map(s=>s.r)),goal=e.tr||0;
+ if(!wt)return{r:best+1,w:0,txt:`Try ${best+1} reps, one more than your best last time.`};
+ if(goal){const hit=atW.length>=Math.min(e.ts||1,rs.length)&&atW.every(s=>s.r>=goal);
+  return hit?{r:goal,w:num(wt+inc),txt:`Try ${num(wt+inc)} ${u} × ${goal}. You hit ${goal} reps on every set at ${num(wt)} ${u} last time, so it's time to add weight.`}
+   :{r:goal,w:wt,txt:`Stay at ${num(wt)} ${u} and aim for ${goal} reps on every set. Add weight once you get there.`}}
+ return{r:best+1,w:wt,txt:`Try ${num(wt)} ${u} × ${best+1}, one more rep than your best last time.`}}
+/* Starting weight with no history: rough strength standards (one-rep max as a multiple of body weight, by experience),
+   turned into a working weight for the target reps. DB = per dumbbell. Bodyweight moves give reps instead. */
+const LVLS=['beginner','novice','intermediate','advanced'];
+const STD=[[/romanian|rdl|stiff/,[.5,.8,1.1,1.4]],[/front squat/,[.5,.75,1,1.3]],[/squat/,[.6,.9,1.25,1.6]],[/deadlift/,[.75,1.1,1.5,1.9]],
+ [/incline.*dumbbell|dumbbell.*incline/,[.12,.18,.25,.33],1],[/dumbbell.*(bench|press)/,[.15,.22,.3,.4],1],[/incline/,[.35,.55,.75,1]],[/bench/,[.45,.65,.9,1.2]],
+ [/overhead press|military|shoulder press|ohp/,[.3,.45,.6,.8]],[/row/,[.4,.6,.85,1.1]],[/pulldown/,[.45,.65,.85,1.1]],[/leg press/,[1,1.6,2.3,3]],
+ [/hip thrust/,[.6,1,1.4,1.9]],[/(dumbbell|hammer).*curl/,[.08,.12,.17,.22],1],[/curl/,[.2,.3,.4,.55]],[/pushdown|tricep/,[.2,.3,.45,.6]],
+ [/lunge/,[.1,.15,.22,.3],1],[/calf/,[.6,1,1.4,1.8]],[/leg extension/,[.3,.5,.7,.9]],[/leg curl/,[.25,.4,.55,.7]]];
+const BWR=[[/pull-?up|chin-?up/,[1,4,8,14]],[/push-?up/,[5,15,30,45]],[/dip/,[3,8,15,25]]];
+const LVLN={beginner:'a beginner',novice:'a novice',intermediate:'an intermediate lifter',advanced:'an advanced lifter'};
+function startStd(e){if(isT(e))return '';const n=low(e.n),li=Math.max(0,LVLS.indexOf(S.set.lvl)),u=S.set.unit,who=LVLN[LVLS[li]];
+ const b=BWR.find(([re])=>re.test(n));if(b)return `Aim for about ${b[1][li]} reps a set, typical for ${who}. Change your level under the options above.`;
+ const m=STD.find(([re])=>re.test(n));if(!m)return '';
+ const bw=[...S.bw].sort((a,b)=>b.t-a.t)[0];if(!bw)return 'Log your body weight (further down) to get a suggested starting weight here.';
+ const r=e.tr||8,one=bw.w*m[1][li],work=roundTo(one/(1+r/30)*.9,m[2]?(u==='lb'?5:2):(u==='lb'?5:2.5));if(!work)return '';
+ return `About ${num(work)} ${u}${m[2]?' per dumbbell':''} × ${r}, a rough start for ${who} at ${num(bw.w)} ${u} body weight. Go lighter if your form breaks down. Change your level under the options above.`}
+
+/* ---------- rest alerts ---------- */
+/* While the app is in the background, a timer still fires at the end of rest: beep, and a notification if allowed.
+   iPhones pause web apps when locked, so there the screen is kept on during a workout instead. */
+function restAlarm(){clearTimeout(raT);raT=null;if(!T.rs.on)return;const l=T.rs.end-now();if(l<=0)return;raT=setTimeout(restDone,l+50)}
+function restDone(){raT=null;if(!T.rs.on||document.visibilityState==='visible')return;tone(990,.18);tone(990,.18,.25);tone(1320,.35,.5);
+ if(ls.get(LSN)&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)
+  navigator.serviceWorker.ready.then(r=>r.showNotification('Rest is over',{body:'Time for your next set'+(T.rs.for?' of '+T.rs.for:''),tag:'wt-rest',renotify:true,vibrate:[200,100,200],icon:'icon-192.png',badge:'icon-192.png'})).catch(()=>{})}
+let wl=null,wlBusy=false;
+async function wakeUI(){const want=!!S.cur&&S.set.awake!==false&&document.visibilityState==='visible';
+ if(want&&!wl&&!wlBusy&&navigator.wakeLock){wlBusy=true;try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}catch{}wlBusy=false}
+ else if(!want&&wl){const l=wl;wl=null;l.release().catch(()=>{})}}
+document.addEventListener('visibilitychange',wakeUI);
+
+/* ---------- charts ---------- */
+const nice=x=>{const e=10**Math.floor(Math.log10(x)),f=x/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
+function drawChart(box,pts,fv,empty){box._d=[pts,fv,empty];box._w=box.clientWidth;
+ if(!pts.length){box.innerHTML=empty?`<p class="empty">${esc(empty)}</p>`:'';box._xs=[];return}
+ const W=Math.max(260,box.clientWidth||600),H=170,L=46,R=14,T0=12,B=26,t0=pts[0].t,t1=pts[pts.length-1].t,vs=pts.map(p=>p.v);
+ let lo=Math.min(...vs),hi=Math.max(...vs);if(hi===lo){lo-=Math.max(1,Math.abs(lo)*.05);hi+=Math.max(1,Math.abs(hi)*.05)}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+ const st=nice((hi-lo)/3),ticks=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)ticks.push(+v.toFixed(6));
+ const X=t=>t1===t0?(L+W-R)/2:L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T0+(hi-v)/(hi-lo)*(H-T0-B),sd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ box._xs=pts.map(p=>X(p.t));
+ box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(pts.length+' points from '+sd(t0)+' to '+sd(t1))}">`+
+  ticks.map(v=>`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="ax" x="${L-8}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end">${num(v)}</text>`).join('')+
+  `<text class="ax" x="${L}" y="${H-6}">${esc(sd(t0))}</text>`+(t1!==t0?`<text class="ax" x="${W-R}" y="${H-6}" text-anchor="end">${esc(sd(t1))}</text>`:'')+
+  `<line class="ch" x1="0" x2="0" y1="${T0}" y2="${H-B}" visibility="hidden"/>`+
+  `<path class="ln" d="${pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join('')}"/>`+
+  pts.map(p=>`<circle class="pt" cx="${X(p.t).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="4"/>`).join('')+`</svg><div class="tip" hidden></div>`}
+function chartHover(box){const hide=()=>{const svg=box.querySelector('svg');if(!svg)return;svg.querySelector('.ch').setAttribute('visibility','hidden');svg.querySelectorAll('.pt.on').forEach(c=>c.classList.remove('on'));box.querySelector('.tip').hidden=true};
+ const on=e=>{const d=box._d,svg=box.querySelector('svg');if(!d||!svg||!box._xs.length)return;const r=svg.getBoundingClientRect(),sc=r.width/(+svg.getAttribute('width')),x=(e.clientX-r.left)/sc;
+  let i=0,b=1e9;box._xs.forEach((v,k)=>{const dd=Math.abs(v-x);if(dd<b){b=dd;i=k}});const p=d[0][i],tip=box.querySelector('.tip'),ch=svg.querySelector('.ch');
+  ch.setAttribute('x1',box._xs[i]);ch.setAttribute('x2',box._xs[i]);ch.setAttribute('visibility','visible');svg.querySelectorAll('.pt').forEach((c,k)=>c.classList.toggle('on',k===i));
+  tip.hidden=false;tip.textContent=day(p.t)+' · '+d[1](p.v)+(p.x?' ('+p.x+')':'');const tw=tip.offsetWidth/2;tip.style.left=Math.min(Math.max(box._xs[i]*sc,tw),r.width-tw)+'px'};
+ box.addEventListener('pointermove',on);box.addEventListener('pointerdown',on);box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hide()})}
+let pgEx='',pgM='';
+function progMs(name){const k=low(name),ss=S.hist.flatMap(w=>w.ex.filter(e=>low(e.n)===k).flatMap(e=>e.sets));
+ if(!ss.some(s=>s.r!=null))return[['hold','Best hold']];if(!ss.some(s=>s.r!=null&&s.w>0))return[['reps','Most reps']];return[['top','Top weight'],['e1rm','Est. 1 rep max']]}
+function progPts(name,m){const k=low(name),u=S.set.unit,out=[];
+ for(const w of [...S.hist].sort((a,b)=>a.start-b.start)){const ss=w.ex.filter(e=>low(e.n)===k).flatMap(e=>e.sets).filter(s=>m==='hold'?s.sec!=null:s.r!=null);if(!ss.length)continue;
+  let best=null,bv=-1;for(const s of ss){const v=m==='hold'?s.sec:m==='reps'?s.r:m==='top'?(s.w||0):s.r<=1?(s.w||0):(s.w||0)*(1+s.r/30);if(v>bv){bv=v;best=s}}
+  out.push({t:w.start,v:m==='e1rm'?num(bv):bv,x:m==='hold'?(best.w?num(best.w)+' '+u:''):m==='reps'?'':num(best.w)+' '+u+' × '+best.r})}
+ return out}
+function renderProg(){const seen=new Map();for(const w of S.hist)for(const e of w.ex)if(e.sets.length&&!seen.has(low(e.n)))seen.set(low(e.n),e.n);
+ const names=[...seen.values()];$('prog').hidden=!names.length;if(!names.length)return;
+ if(!seen.has(low(pgEx)))pgEx=names[0];
+ $('pgEx').innerHTML=names.map(n=>`<option value="${esc(n)}"${low(n)===low(pgEx)?' selected':''}>${esc(n)}</option>`).join('');
+ const ms=progMs(pgEx);if(!ms.some(([k])=>k===pgM))pgM=ms[0][0];
+ $('pgM').innerHTML=ms.map(([k,l])=>ms.length>1?`<button class="chip${k===pgM?' sel':''}" data-m="${k}">${l}</button>`:`<span class="note">${l}</span>`).join('');
+ const u=S.set.unit,pts=progPts(pgEx,pgM),fv=pgM==='hold'?v=>v+' s':pgM==='reps'?v=>v+' reps':v=>num(v)+' '+u;
+ drawChart($('pgChart'),pts,fv,'');
+ const b=pts.reduce((a,p)=>p.v>a.v?p:a,pts[0]),f=pts[0],diff=num(b.v-f.v);
+ $('pgN').textContent=(pts.length<2?'Log this exercise in another workout to see a trend.':`Best ${fv(b.v)} on ${day(b.t)}, ${diff>0?'up '+fv(diff)+' from your first time':'the same as your first time'}.`)+(pgM==='e1rm'?' Estimated from your best set each workout (Epley formula).':'');
+ $('pgT').innerHTML=[...pts].reverse().map(p=>`<li>${esc(day(p.t))}: ${esc(fv(p.v))}${p.x?' ('+esc(p.x)+')':''}</li>`).join('')}
+$('pgEx').onchange=e=>{pgEx=e.target.value;pgM='';renderProg()};
+$('pgM').addEventListener('click',e=>{const b=e.target.closest('button[data-m]');if(b){pgM=b.dataset.m;renderProg()}});
+
+/* ---------- body weight ---------- */
+function renderBW(){const u=S.set.unit,L=[...S.bw].sort((a,b)=>a.t-b.t);
+ drawChart($('bwChart'),L.map(e=>({t:e.t,v:e.w})),v=>num(v)+' '+u,'Log your weight to see how it changes over time. It also sets the suggested starting weights on exercise cards.');
+ $('bwList').innerHTML=L.slice(-7).reverse().map((e,i)=>{const p=L[L.length-2-i],d=p?num(e.w-p.w):null;
+  return `<li><span>${esc(day(e.t))}</span><b>${num(e.w)} ${u}</b><span class="t">${d==null?'':d>0?'+'+d:d===0?'±0':String(d).replace('-','−')}</span><button class="x" data-bw="${esc(e.id)}" aria-label="Delete ${esc(day(e.t))}">×</button></li>`}).join('')}
+$('bwForm').addEventListener('submit',e=>{e.preventDefault();const w=toNum($('bwIn').value);if(!(w>0&&w<1000)){$('bwIn').focus();return}
+ const before=clone(S.bw),k=dkey(now()),i=S.bw.findIndex(x=>dkey(x.t)===k);
+ if(i>=0){S.bw[i].w=w;S.bw[i].t=now()}else S.bw.push({id:uid('b'),t:now(),w});$('bwIn').value='';persist();renderBW();renderLog();
+ toast(i>=0?"Today's weight updated":'Weight logged',()=>{S.bw=before;persist();renderBW();renderLog()})});
+$('bwList').addEventListener('click',e=>{const b=e.target.closest('button[data-bw]');if(!b)return;const before=clone(S.bw);S.bw=S.bw.filter(x=>x.id!==b.dataset.bw);persist();renderBW();renderLog();toast('Entry deleted',()=>{S.bw=before;persist();renderBW();renderLog()})});
+
+/* ---------- CSV backup ---------- */
+function csvDl(name,rows){const cell=v=>{if(v==null)return '';if(typeof v==='string'){if(/^[=+\-@]/.test(v))v="'"+v;return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}return String(v)};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const isoD=t=>new Date(t).toLocaleDateString('en-CA'),stamp=()=>isoD(now());
+$('csvW').onclick=()=>{const u=S.set.unit,rows=[['date','start','end','split','exercise','set','reps','seconds','weight','unit','rest_seconds']];
+ for(const w of [...S.hist].sort((a,b)=>a.start-b.start))for(const e of w.ex)e.sets.forEach((s,j)=>rows.push([isoD(w.start),hm(w.start),w.end?hm(w.end):'',w.split||'',e.n,j+1,s.r??'',s.sec??'',s.w||0,u,s.rs!=null?Math.round(s.rs/1000):'']));
+ if(rows.length<2){toast('No finished workouts to export yet');return}csvDl('workouts-'+stamp()+'.csv',rows)};
+$('csvB').onclick=()=>{const u=S.set.unit;if(!S.bw.length){toast('No body weight entries to export yet');return}
+ csvDl('body-weight-'+stamp()+'.csv',[['date','time','weight','unit'],...[...S.bw].sort((a,b)=>a.t-b.t).map(e=>[isoD(e.t),hm(e.t),e.w,u])])};
+[$('pgChart'),$('bwChart')].forEach(chartHover);
+if(window.ResizeObserver){const ro=new ResizeObserver(es=>{for(const en of es){const b=en.target;if(b._d&&Math.abs(b.clientWidth-(b._w||0))>4)drawChart(b,...b._d)}});ro.observe($('pgChart'));ro.observe($('bwChart'))}
 
 /* ---------- splits ---------- */
 function ownSplits(){if(!S.splits)S.splits=clone(DEF);return S.splits}
@@ -492,7 +659,7 @@ $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day
  const ids=S.hist.filter(w=>dkey(w.start)===b.dataset.day).map(w=>w.id);let firstEl=null;
  for(const el of document.querySelectorAll('#hist details')){if(ids.includes(el.dataset.wid)){el.open=true;firstEl=firstEl||el}}
  firstEl?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});firstEl?.querySelector('summary')?.focus({preventScroll:true})});
-function renderHist(){const u=S.set.unit;renderCal();
+function renderHist(){const u=S.set.unit;renderCal();renderProg();renderBW();
  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const wk=S.hist.filter(w=>w.start>=+d);
  $('stats').innerHTML=[[wk.length,'workouts this week'],[wk.reduce((a,w)=>a+nsets(w),0),'sets this week'],[Math.round(wk.reduce((a,w)=>a+vol(w),0)).toLocaleString(),u+' lifted this week']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
  const names=[...new Set(S.hist.map(w=>w.split).filter(Boolean))];if(hf&&!names.includes(hf))hf='';
@@ -561,7 +728,15 @@ $('shGo').onclick=async()=>{if(!shBlob)return;const f=new File([shBlob],$('shDl'
  else{$('shHint').textContent='This browser cannot open the share menu. Use Save image, then post it from your photos.'}};
 
 /* ---------- options ---------- */
-function optsUI(){$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit}
+function optsUI(){$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit;$('optAwake').checked=S.set.awake!==false;$('optLvl').value=S.set.lvl||'beginner';
+ $('optNote').checked=!!ls.get(LSN)&&'Notification' in window&&Notification.permission==='granted'}
+$('optAwake').onchange=e=>{S.set.awake=e.target.checked;persist();wakeUI()};
+$('optLvl').onchange=e=>{S.set.lvl=e.target.value;persist();renderLog()};
+$('optNote').onchange=async e=>{const c=e.target;if(!c.checked){ls.set(LSN,false);return}
+ if(!('Notification' in window)||!navigator.serviceWorker){c.checked=false;toast(/iPhone|iPad|Macintosh.*Mobile/.test(navigator.userAgent)&&!navigator.standalone?'On iPhone, add the app to your Home Screen first, then turn this on there':'This browser cannot show notifications');return}
+ let p=Notification.permission;if(p==='default'){try{p=await Notification.requestPermission()}catch{}}
+ if(p!=='granted'){c.checked=false;ls.set(LSN,false);toast('Notifications are blocked for this site in your browser settings');return}
+ ls.set(LSN,true);toast('You will get a notification when rest ends while the app is in the background')};
 $('optAuto').onchange=e=>{S.set.auto=e.target.checked;persist()};
 $('optSnd').onchange=e=>{S.set.snd=e.target.checked;persist();if(S.set.snd){unlock();tone(880,.12)}};
 $('optUnit').onchange=e=>{S.set.unit=e.target.value;persist();renderLog();renderHist()};
@@ -581,7 +756,7 @@ const status=t=>{$('sync').textContent=t};
 const ok=()=>status(BE?'Synced':'Saved on this device'),fail=e=>{console.warn(e);const m=String(e?.message||e?.code||e||'').slice(0,90);status(navigator.onLine===false?'Offline, saved on this device':'Sync error: '+m);$('sync').title=JSON.stringify(e)};
 const q=fn=>{wq=wq.then(fn).then(ok,fail);return wq};
 const saveLocal=()=>ls.set(LSK,S);
-const stateV=()=>clone({cur:S.cur,set:S.set,splits:S.splits,u:S.u});
+const stateV=()=>clone({cur:S.cur,set:S.set,splits:S.splits,bw:S.bw,u:S.u});
 function persist(){S.u=now();saveLocal();if(BE){clearTimeout(dt);dt=setTimeout(()=>{const b=BE;q(()=>b.putState(stateV()))},700)}}
 function dbPutW(w){if(!S.dirty.includes(w.id))S.dirty.push(w.id);S.gone=S.gone.filter(x=>x!==w.id);saveLocal();if(!BE)return;const b=BE,v=clone(w);
  q(async()=>{await b.putW(v);S.dirty=S.dirty.filter(x=>x!==v.id);saveLocal()})}
@@ -590,7 +765,7 @@ function dbDelW(id){S.dirty=S.dirty.filter(x=>x!==id);if(!S.gone.includes(id))S.
 let pulling=false;
 async function pull(){const b=BE;if(!b||pulling)return;pulling=true;status('Syncing…');
  try{const [st,list]=await Promise.all([b.getState(),b.listW()]);
-  if(st&&(st.u||0)>S.u){const had=!!S.cur;S.cur=st.cur?clone(st.cur):null;if(had&&!S.cur)resetTimers();S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);S.u=st.u}
+  if(st&&(st.u||0)>S.u){const had=!!S.cur;S.cur=st.cur?clone(st.cur):null;if(had&&!S.cur)resetTimers();S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);if(st.bw)S.bw=clone(st.bw);S.u=st.u}
   else if(st===null||(st&&S.u>(st.u||0)))q(()=>b.putState(stateV()));
   if(list){const first=S.who!==b.who,ids=new Set(list.map(w=>w.id));
    const keep=S.hist.filter(h=>!ids.has(h.id)&&(first||S.dirty.includes(h.id)));
@@ -689,6 +864,9 @@ async function checkUpdate(){if(!BUILD||!/^https?:$/.test(location.protocol))ret
 if(/[?&]v=/.test(location.search)){try{history.replaceState(null,'',location.pathname+location.hash)}catch{}}
 setTimeout(checkUpdate,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(autoFinish,(window.WT_SUPABASE?.url||window.claude?.use)?8000:500);
+restAlarm();
+/* Install as an app and open offline. sw.js always fetches the app fresh when online, so it never holds back an update. */
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{})}
 }
 </script>
 </body>

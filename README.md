@@ -26,6 +26,22 @@ On a phone, **Share** opens the share menu so you can pick Instagram. **Save ima
 
 History has a month calendar: workout days are red with the split's name, missed days since your first workout are marked as skipped, and your current streak is shown under it. Tap a red day to jump to that workout.
 
+## Install as an app
+
+On iPhone, open the site in Safari, tap Share, then **Add to Home Screen**. On Android or desktop Chrome, use **Install app** in the browser menu. The installed app opens without the browser bar and works offline (`sw.js`). Online, it always loads the newest version first, so updates aren't held back.
+
+## Progress, suggestions and body weight
+
+- **Progress** (in History): pick an exercise to chart its top weight or estimated 1 rep max (Epley) per workout, or best hold for timed exercises. Tap the chart for exact values, or open "Show numbers".
+- **Suggested next** (on each exercise card, tap to open): based on last time. If you hit the target reps on every set, it adds 2.5 kg (5 lb); otherwise it keeps the weight. Timed exercises add 5 seconds.
+- **Suggested weight** (for exercises you haven't logged yet): a rough starting weight from strength standards, your latest body weight and your experience level (in the options under Today).
+- **Body weight**: log it once a day; it syncs with everything else and has its own chart.
+- **Back up**: download workouts or body weight as CSV.
+
+## Rest alerts
+
+Turn on **Notify me when rest ends** to get a notification when rest is over while the app is in the background (Android and desktop). iPhones pause web apps when the screen locks, so a web app can't alert you then; **Keep screen on during a workout** (on by default) stops the phone from locking while a workout is open.
+
 ## Getting the latest version
 
 GitHub Pages lets browsers keep a copy of the page for about 10 minutes. When a newer version is published, the app shows "A new version of the app is available" with a **Reload** button that downloads the fresh copy in any browser, no keyboard shortcut needed. To force it by hand:
@@ -61,4 +77,5 @@ The anon key is designed to be public. Row level security in `supabase/schema.sq
 
 - `index.html` – the whole app (HTML, CSS and JavaScript)
 - `config.js` – Supabase URL and anon key (empty means local only)
+- `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` – install as an app and offline support
 - `supabase/schema.sql` – database tables and access rules
