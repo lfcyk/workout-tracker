@@ -26,6 +26,16 @@ On a phone, **Share** opens the share menu so you can pick Instagram. **Save ima
 
 History has a month calendar: workout days are red with the split's name, missed days since your first workout are marked as skipped, and your current streak is shown under it. Tap a red day to jump to that workout.
 
+## Getting the latest version
+
+GitHub Pages lets browsers keep a copy of the page for about 10 minutes. When a newer version is published, the app shows "A new version of the app is available" with a **Reload** button that downloads the fresh copy in any browser, no keyboard shortcut needed. To force it by hand:
+
+- Safari (Mac): Cmd+Option+R
+- Chrome, Edge, Firefox: Cmd+Shift+R on Mac, Ctrl+Shift+R on Windows
+- Phones: close the tab and open the site again
+
+When you change `index.html`, bump the `wt-build` meta tag so open copies are offered the update.
+
 ## How data is stored
 
 - Without a backend, everything is saved in the browser's local storage.
