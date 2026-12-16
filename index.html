@@ -226,6 +226,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
   <div class="opts">
    <label><input type="checkbox" id="optAuto"> Start rest when I log a set</label>
    <label><input type="checkbox" id="optSnd"> Beep at end of rest</label>
+   <label>Auto-finish after <select id="optEnd"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option><option value="4">4 hours</option><option value="6">6 hours</option><option value="0">Never</option></select></label>
    <label>Weight in <select id="optUnit"><option value="kg">kg</option><option value="lb">lb</option></select></label>
   </div>
  </div>
@@ -296,7 +297,7 @@ const DEF=[['Push',[['Bench press',3,8,120],['Overhead press',3,8,120],['Incline
  .map(([name,ex])=>({id:'d-'+low(name),name,ex:ex.map(([n,s,r,rest])=>({n,s,r,rest}))}));
 
 const S=Object.assign({cur:null,hist:[],splits:null,set:{},u:0},ls.get(LSK)||{});
-S.set=Object.assign({unit:'kg',rest:90,auto:true,snd:true},S.set);
+S.set=Object.assign({unit:'kg',rest:90,auto:true,snd:true,endH:3},S.set);
 const splits=()=>S.splits||DEF;
 const T=Object.assign({sw:{on:false,t0:0,acc:0,laps:[]},rs:{on:false,end:0,left:S.set.rest*1000,dur:S.set.rest*1000,for:''}},ls.get(LST)||{});
 const saveT=()=>ls.set(LST,T);
@@ -421,10 +422,18 @@ $('exs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
  persist();renderLog()});
 /* Ending a workout (finish, discard, or finished on another device) clears every timer so nothing keeps running or beeping. */
 function resetTimers(){if(tickI>=0)stopTick();if(T.rs.on||T.rs.left!==T.rs.dur||T.rs.for)rsReset();if(T.sw.on||T.sw.acc||T.sw.laps.length)swReset()}
-$('finish').addEventListener('click',()=>{const c=S.cur;if(!c)return;const before=clone(c);c.ex=c.ex.filter(e=>e.sets.length);resetTimers();
- if(!c.ex.length){S.cur=null;persist();renderLog();toast('Empty workout discarded',()=>{S.cur=before;persist();renderLog()});return}
- c.end=now();S.hist.unshift(c);S.cur=null;persist();dbPutW(c);renderLog();renderHist();
- toast('Workout saved',()=>{S.hist=S.hist.filter(w=>w.id!==c.id);S.cur=before;persist();dbDelW(c.id);renderLog();renderHist()},()=>openShare(c))});
+function finishWorkout(endAt,auto){const c=S.cur;if(!c)return;const before=clone(c);c.ex=c.ex.filter(e=>e.sets.length);resetTimers();
+ const undoD=()=>{S.cur=before;persist();renderLog()};
+ if(!c.ex.length){S.cur=null;persist();renderLog();toast(auto?'An empty workout left open was closed':'Empty workout discarded',auto?null:undoD);return}
+ c.end=endAt||now();if(auto)c.auto=true;S.hist.unshift(c);S.cur=null;persist();dbPutW(c);renderLog();renderHist();
+ toast(auto?`Your ${c.split?c.split+' ':''}workout was left open, so it ended at its last set`:'Workout saved',auto?null:()=>{S.hist=S.hist.filter(w=>w.id!==c.id);S.cur=before;persist();dbDelW(c.id);renderLog();renderHist()},()=>openShare(c))}
+$('finish').addEventListener('click',()=>finishWorkout());
+/* A workout left open (tab closed, forgotten) is finished the next time the app is open on any device,
+   once nothing has been logged for S.set.endH hours. It ends at the last logged set, not when the app reopens. */
+const lastAct=c=>Math.max(c.start,...c.ex.flatMap(e=>e.sets.map(s=>s.t)));
+function autoFinish(){const c=S.cur,h=S.set.endH??3;if(!c||!h)return;if(BE&&syncedBE!==BE)return;/* wait for the server's copy, another device may still be logging */const last=lastAct(c);
+ if(now()-last>h*3600000)finishWorkout(last===c.start?c.start:last,true)}
+setInterval(autoFinish,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoFinish()});
 
 /* ---------- splits ---------- */
 function ownSplits(){if(!S.splits)S.splits=clone(DEF);return S.splits}
@@ -545,9 +554,10 @@ $('shGo').onclick=async()=>{if(!shBlob)return;const f=new File([shBlob],$('shDl'
  else{$('shHint').textContent='This browser cannot open the share menu. Use Save image, then post it from your photos.'}};
 
 /* ---------- options ---------- */
-function optsUI(){$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit}
+function optsUI(){$('optEnd').value=String(S.set.endH??3);$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit}
 $('optAuto').onchange=e=>{S.set.auto=e.target.checked;persist()};
 $('optSnd').onchange=e=>{S.set.snd=e.target.checked;persist();if(S.set.snd){unlock();tone(880,.12)}};
+$('optEnd').onchange=e=>{S.set.endH=+e.target.value;persist();autoFinish()};
 $('optUnit').onchange=e=>{S.set.unit=e.target.value;persist();renderLog();renderHist()};
 
 /* ---------- toast ---------- */
@@ -560,7 +570,7 @@ $('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remo
 /* ---------- storage + sync ---------- */
 /* A backend (BE) is either Supabase (when config.js has keys) or Claude's artifact storage. Without one, data stays in this browser. */
 S.dirty=S.dirty||[];S.gone=S.gone||[];
-let BE=null,wq=Promise.resolve(),dt;
+let BE=null,wq=Promise.resolve(),dt,syncedBE=null;
 const status=t=>{$('sync').textContent=t};
 const ok=()=>status(BE?'Synced':'Saved on this device'),fail=e=>{console.warn(e);const m=String(e?.message||e?.code||e||'').slice(0,90);status(navigator.onLine===false?'Offline, saved on this device':'Sync error: '+m);$('sync').title=JSON.stringify(e)};
 const q=fn=>{wq=wq.then(fn).then(ok,fail);return wq};
@@ -580,7 +590,7 @@ async function pull(){const b=BE;if(!b||pulling)return;pulling=true;status('Sync
    const keep=S.hist.filter(h=>!ids.has(h.id)&&(first||S.dirty.includes(h.id)));
    S.hist=list.filter(w=>!S.gone.includes(w.id)).concat(keep).sort((x,y)=>y.start-x.start);S.who=b.who;
    for(const h of keep)dbPutW(h);for(const id of S.gone)dbDelW(id)}
-  saveLocal();optsUI();renderLog();renderSplits();renderHist();rsUI();if(BE===b)ok()}
+  saveLocal();syncedBE=b;optsUI();renderLog();renderSplits();renderHist();rsUI();autoFinish();if(BE===b)ok()}
  catch(e){fail(e)}finally{pulling=false}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
 
@@ -666,6 +676,7 @@ $('rsGo').onclick=rsStart;$('rsMinus').onclick=()=>rsAdd(-15000);$('rsPlus').onc
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,button')||e.metaKey||e.ctrlKey)return;
  if(e.code==='Space'){e.preventDefault();rsStart()}else if(e.key==='s'){unlock();swToggle()}else if(e.key==='l')swLap()});
 optsUI();swUI();lapsUI();rsUI();renderLog();renderSplits();renderHist();requestAnimationFrame(frame);
+setTimeout(autoFinish,(window.WT_SUPABASE?.url||window.claude?.use)?8000:500);
 }
 </script>
 </body>

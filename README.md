@@ -4,6 +4,10 @@ A single-page workout tracker: a big clock (to the millisecond), a rest timer be
 
 Live site (once GitHub Pages is on): https://lfcyk.github.io/workout-tracker/
 
+## Auto-finish
+
+A workout left open (tab closed, forgotten) is finished automatically the next time the app is open, once nothing has been logged for the time set under **Auto-finish after** (3 hours by default, or Never). It ends at the last logged set, so its duration stays right. With sync on, the app first checks the server so a workout still being logged on another device is not cut short.
+
 ## Timed exercises
 
 Exercises like planks, carries and hangs are counted in seconds instead of reps. Common ones are detected by name, and every exercise card and split row has a Reps/Time switch. Timed cards have a Start timer button that fills in the seconds for you.
