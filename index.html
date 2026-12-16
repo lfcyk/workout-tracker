@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="wt-build" content="2026-12-16-1510">
+<meta name="wt-build" content="2026-12-16-1512">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -536,7 +536,7 @@ function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',re
  const st=[['Duration',dur(w.end-w.start)],['Volume',Math.round(vol(w)).toLocaleString()+' '+u],['Records',String(rec.length)]];
  const cw=(W-2*P)/3;y+=70;st.forEach(([l],i)=>t(l,500,30,white,P+i*cw,.75));
  y+=74;st.forEach(([l,v],i)=>{const vs=fitFont(x,v,700,64,cw-28);t(v,700,vs,l==='Records'&&rec.length?red:white,P+i*cw)});
- y+=90;const LS=48;if(!dry){x.drawImage(logoCanvas(),P,y-LS+10,LS,LS);x.globalAlpha=1}t(APP_LINK,500,30,white,P+LS+16,.75);
+ y+=90;const LS=48;if(!dry){x.drawImage(logoCanvas(),P,y-LS+10,LS,LS);x.globalAlpha=1}t(APP_LINK,500,30,red,P+LS+16);
  return y+30}
 async function renderShare(){const n=++shN;$('shGo').disabled=true;
  $('shStyle').innerHTML=SH_STYLES.map(([k,l])=>`<button class="chip${shStyle===k?' sel':''}" data-k="${k}">${l}</button>`).join('');
