@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="wt-build" content="2026-12-16-1540">
+<meta name="wt-build" content="2026-12-16-1550">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -550,9 +550,9 @@ document.addEventListener('visibilitychange',wakeUI);
 const nice=x=>{const e=10**Math.floor(Math.log10(x)),f=x/e;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e};
 function drawChart(box,pts,fv,empty){box._d=[pts,fv,empty];box._w=box.clientWidth;
  if(!pts.length){box.innerHTML=empty?`<p class="empty">${esc(empty)}</p>`:'';box._xs=[];return}
- const W=Math.max(260,box.clientWidth||600),H=170,L=46,R=14,T0=12,B=26,t0=pts[0].t,t1=pts[pts.length-1].t,vs=pts.map(p=>p.v);
- let lo=Math.min(...vs),hi=Math.max(...vs);if(hi===lo){lo-=Math.max(1,Math.abs(lo)*.05);hi+=Math.max(1,Math.abs(hi)*.05)}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
- const st=nice((hi-lo)/3),ticks=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9;v+=st)ticks.push(+v.toFixed(6));
+ pts=pts.map(p=>({...p,v:+p.v||0}));const W=Math.max(260,box.clientWidth||600),H=170,L=46,R=14,T0=12,B=26,t0=pts[0].t,t1=pts[pts.length-1].t,vs=pts.map(p=>p.v);
+ let lo=Math.min(...vs),hi=Math.max(...vs);if(hi-lo<1e-6){lo-=Math.max(1,Math.abs(lo)*.05);hi+=Math.max(1,Math.abs(hi)*.05)}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+ const st=nice((hi-lo)/3),ticks=[];for(let v=Math.ceil(lo/st)*st;v<=hi+1e-9&&ticks.length<8;v+=st)ticks.push(+v.toFixed(6));
  const X=t=>t1===t0?(L+W-R)/2:L+(t-t0)/(t1-t0)*(W-L-R),Y=v=>T0+(hi-v)/(hi-lo)*(H-T0-B),sd=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  box._xs=pts.map(p=>X(p.t));
  box.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(pts.length+' points from '+sd(t0)+' to '+sd(t1))}">`+
@@ -665,7 +665,7 @@ $('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day
  const ids=S.hist.filter(w=>dkey(w.start)===b.dataset.day).map(w=>w.id);let firstEl=null;
  for(const el of document.querySelectorAll('#hist details')){if(ids.includes(el.dataset.wid)){el.open=true;firstEl=firstEl||el}}
  firstEl?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});firstEl?.querySelector('summary')?.focus({preventScroll:true})});
-function renderHist(){const u=S.set.unit;renderCal();renderProg();renderBW();
+function renderHist(){const u=S.set.unit;renderCal();try{renderProg()}catch(e){console.warn(e)}try{renderBW()}catch(e){console.warn(e)}
  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const wk=S.hist.filter(w=>w.start>=+d);
  $('stats').innerHTML=[[wk.length,'workouts this week'],[wk.reduce((a,w)=>a+nsets(w),0),'sets this week'],[Math.round(wk.reduce((a,w)=>a+vol(w),0)).toLocaleString(),u+' lifted this week']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
  const names=[...new Set(S.hist.map(w=>w.split).filter(Boolean))];if(hf&&!names.includes(hf))hf='';
@@ -769,16 +769,20 @@ function dbPutW(w){if(!S.dirty.includes(w.id))S.dirty.push(w.id);S.gone=S.gone.f
 function dbDelW(id){S.dirty=S.dirty.filter(x=>x!==id);if(!S.gone.includes(id))S.gone.push(id);saveLocal();if(!BE)return;const b=BE;
  q(async()=>{await b.delW(id);S.gone=S.gone.filter(x=>x!==id);saveLocal()})}
 let pulling=false;
-async function pull(){const b=BE;if(!b||pulling)return;pulling=true;status('Syncing…');
- try{const [st,list]=await Promise.all([b.getState(),b.listW()]);
+const within=(pr,ms)=>Promise.race([pr,new Promise((_,no)=>setTimeout(()=>no(new Error('timed out, will retry')),ms))]);
+let retryT=null,retryN=0;
+async function pull(){const b=BE;if(!b||pulling)return;pulling=true;clearTimeout(retryT);status('Syncing…');
+ try{const [st,list]=await within(Promise.all([b.getState(),b.listW()]),25000);
   if(st&&(st.u||0)>S.u){const had=!!S.cur;S.cur=st.cur?clone(st.cur):null;if(had&&!S.cur)resetTimers();S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);if(st.bw)S.bw=clone(st.bw);S.u=st.u}
   else if(st===null||(st&&S.u>(st.u||0)))q(()=>b.putState(stateV()));
   if(list){const first=S.who!==b.who,ids=new Set(list.map(w=>w.id));
    const keep=S.hist.filter(h=>!ids.has(h.id)&&(first||S.dirty.includes(h.id)));
    S.hist=list.filter(w=>!S.gone.includes(w.id)).concat(keep).sort((x,y)=>y.start-x.start);S.who=b.who;
    for(const h of keep)dbPutW(h);for(const id of S.gone)dbDelW(id)}
-  saveLocal();syncedBE=b;optsUI();renderLog();renderSplits();renderHist();rsUI();autoFinish();if(BE===b)ok()}
- catch(e){fail(e)}finally{pulling=false}}
+  saveLocal();syncedBE=b;retryN=0;
+  for(const f of [optsUI,renderLog,renderSplits,renderHist,rsUI,autoFinish]){try{f()}catch(e){console.warn(e)}}
+  BE?ok():status('Saved on this device')}
+ catch(e){fail(e);/* try again later, backing off: 10 s, 20 s, 40 s… up to 5 min */if(BE===b){retryN++;retryT=setTimeout(pull,Math.min(300000,10000*2**(retryN-1)))}}finally{pulling=false}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
 
 const SB=window.WT_SUPABASE;
@@ -787,7 +791,7 @@ if(SB&&SB.url&&SB.anonKey){
  acct.hidden=false;let pendingBE=null;
  /* Accounts need the owner's approval (wt_members.approved). Until then nothing syncs and data stays on this device. */
  async function checkApproval(be){status('Checking account…');let ok=true;
-  try{let r=await sb.from('wt_members').select('approved,is_admin').eq('user_id',user.id).maybeSingle();
+  try{let r=await within(sb.from('wt_members').select('approved,is_admin').eq('user_id',user.id).maybeSingle(),25000);
    if(r.error&&/is_admin/.test(r.error.message||''))r=await sb.from('wt_members').select('approved').eq('user_id',user.id).maybeSingle();
    if(r.error){if(!/wt_members|schema cache|does not exist/i.test(r.error.message||''))throw r.error}else{ok=!!(r.data&&r.data.approved);setAdmin(!!(r.data&&r.data.is_admin))}}
   catch(e){fail(e);pendingBE=be;return}
@@ -842,7 +846,9 @@ if(SB&&SB.url&&SB.anonKey){
   const email=$('email').value.trim();if(!email)return;msg.textContent='Sending…';
   const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
   msg.textContent=r.error?'Could not send the link: '+r.error.message:'Check your email for a sign-in link, and open it on this device.'});
- const init=()=>{try{sb=window.supabase.createClient(SB.url,SB.anonKey);
+ /* No request may hang forever: each one is cut off after 20 seconds. */
+ const tfetch=(u,o={})=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);if(o.signal){if(o.signal.aborted)c.abort();else o.signal.addEventListener('abort',()=>c.abort())}return fetch(u,Object.assign({},o,{signal:c.signal})).finally(()=>clearTimeout(t))};
+ const init=()=>{try{sb=window.supabase.createClient(SB.url,SB.anonKey,{global:{fetch:tfetch}});
   sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if((u&&u.id)!==(user&&user.id))setTimeout(()=>setUser(u),0)})}catch(e){fail(e)}};
  if(window.supabase?.createClient)init();else(window.WT_SB_READY||Promise.reject()).then(init,()=>status('Sync unavailable, saved on this device'));
 }else{

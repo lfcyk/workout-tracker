@@ -1,10 +1,10 @@
 /* Offline support. The app's own files are always fetched fresh from the network
    (revalidated, so never an old version while online) and the cache is used only when offline.
-   Fonts and the sync library come from CDNs: served from cache, refreshed in the background.
+   Fonts come from Google: served from cache, refreshed in the background.
    Supabase API calls are not touched. */
-const CACHE = 'wt-v1';
+const CACHE = 'wt-v2';
 const CORE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png'];
-const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net)\//;
+const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com)\//;
 
 self.addEventListener('install', e => {
   self.skipWaiting();
