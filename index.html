@@ -432,7 +432,9 @@ $('finish').addEventListener('click',()=>finishWorkout());
    once nothing has been logged for S.set.endH hours. It ends at the last logged set, not when the app reopens. */
 const lastAct=c=>Math.max(c.start,...c.ex.flatMap(e=>e.sets.map(s=>s.t)));
 function autoFinish(){const c=S.cur,h=S.set.endH??3;if(!c||!h)return;if(BE&&syncedBE!==BE)return;/* wait for the server's copy, another device may still be logging */const last=lastAct(c);
- if(now()-last>h*3600000)finishWorkout(last===c.start?c.start:last,true)}
+ /* Also close it once the day has changed, unless something was logged in the last hour (a session running past midnight). */
+ const newDay=dkey(last)!==dkey(now())&&now()-last>3600000;
+ if(now()-last>h*3600000||newDay)finishWorkout(last===c.start?c.start:last,true)}
 setInterval(autoFinish,60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')autoFinish()});
 
 /* ---------- splits ---------- */
