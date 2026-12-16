@@ -1,5 +1,26 @@
 # Workout tracker
 
-A single-page workout tracker with a big clock (to the millisecond), a rest timer between sets, a stopwatch, splits such as Push, Pull and Legs, and a set log that records reps, weight and rest for each set.
+A single-page workout tracker: a big clock (to the millisecond), a rest timer between sets, a stopwatch, splits such as Push, Pull and Legs, and a set log that records reps, weight and the rest before each set.
 
-Open `index.html` in a browser, or visit the GitHub Pages site for this repository. Data is saved in the browser's local storage.
+Live site (once GitHub Pages is on): https://lfcyk.github.io/workout-tracker/
+
+## How data is stored
+
+- Without a backend, everything is saved in the browser's local storage.
+- With Supabase set up (below), a "Sign in to sync" button appears. Sign in with an emailed link and your splits, the workout in progress and your history sync across devices. Local data is uploaded the first time you sign in.
+
+## Setting up the Supabase backend (free tier)
+
+1. Create a project at https://supabase.com/dashboard.
+2. Open **SQL Editor**, paste the contents of `supabase/schema.sql` and run it. This creates two tables and row level security so each person can only read and write their own rows.
+3. Open **Authentication > URL Configuration**. Set **Site URL** to `https://lfcyk.github.io/workout-tracker/` and add the same address under **Redirect URLs**.
+4. Open **Project Settings > API** (or **Data API**). Copy the **Project URL** and the **anon public** key into `config.js`.
+5. Commit and push. GitHub Pages redeploys in about a minute.
+
+The anon key is designed to be public. Row level security in `supabase/schema.sql` is what keeps the data private, so never put the `service_role` key in `config.js`.
+
+## Files
+
+- `index.html` – the whole app (HTML, CSS and JavaScript)
+- `config.js` – Supabase URL and anon key (empty means local only)
+- `supabase/schema.sql` – database tables and access rules

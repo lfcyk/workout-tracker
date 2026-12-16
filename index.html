@@ -19,6 +19,10 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-
 claude-header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(5vw,16px);border-bottom:4px solid var(--ink)}
 claude-header h1{margin:0;font-size:22px;font-stretch:112%;font-weight:800;line-height:1.05;margin-right:auto}
 #sync{font-size:13px;color:var(--grey)}
+.login{background:var(--soft);border-bottom:1px solid var(--line)}
+.login label{display:block;font-weight:700;margin-bottom:8px}
+.login .note{margin-top:8px}
+[hidden]{display:none!important}
 h2{font-size:clamp(28px,5vw,40px);font-stretch:112%;font-weight:800;line-height:1.05;margin:0}
 .hero .wrap{container-type:inline-size}
 .dig{font-weight:850;font-stretch:112%;font-variant-numeric:tabular-nums;line-height:.92;letter-spacing:-.02em;white-space:nowrap}
@@ -69,7 +73,7 @@ input:focus,select:focus{border-color:var(--ink)}
 .ex h3{margin:0;font-size:21px;font-stretch:112%;font-weight:800;line-height:1.1;margin-right:auto;overflow-wrap:anywhere}
 .ex .hint{font-size:14px;color:var(--grey);margin:-6px 0 0}
 .ex .rs{width:auto;flex:none;min-width:6.2em;min-height:44px;font-size:16px;padding:0 6px}
-.ex header{flex-wrap:wrap}
+.ex header h3{flex:1 1 0}
 .sets{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
 .sets li{display:grid;grid-template-columns:1.6em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 44px;align-items:center;gap:6px;border-bottom:1px solid var(--line);min-height:44px}
 .sets .n,.sets .t{color:var(--grey);font-size:14px}
@@ -117,7 +121,14 @@ input:focus,select:focus{border-color:var(--ink)}
 </style>
 </head>
 <body>
-<claude-header><h1>Workout tracker</h1><span id="sync">Saved on this device</span></claude-header>
+<claude-header><h1>Workout tracker</h1><span id="sync">Saved on this device</span><button class="chip" id="acct" hidden>Sign in to sync</button></claude-header>
+<form class="band login" id="login" hidden>
+ <div class="wrap">
+  <label for="email">Sign in with your email to sync your log across devices</label>
+  <div class="addex"><input type="email" id="email" autocomplete="email" placeholder="you@example.com" required><button type="submit" class="dark">Email me a link</button></div>
+  <p class="note" id="loginMsg"></p>
+ </div>
+</form>
 
 <section class="band hero">
  <div class="wrap">
@@ -192,6 +203,7 @@ input:focus,select:focus{border-color:var(--ink)}
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
 
+<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -379,23 +391,67 @@ function toast(msg,fn){$('toastMsg').textContent=msg;undoFn=fn||null;$('toastUnd
 $('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('show');f&&f()};
 
 /* ---------- storage + sync ---------- */
-let cdoc=null,wcol=null,wq=Promise.resolve(),dt;
-function persist(){S.u=now();ls.set(LSK,S);if(cdoc){clearTimeout(dt);dt=setTimeout(()=>{const v=clone({cur:S.cur,set:S.set,splits:S.splits,u:S.u});wq=wq.then(()=>cdoc.set(v)).then(ok,fail)},700)}}
-const ok=()=>{$('sync').textContent='Synced'},fail=()=>{$('sync').textContent='Saved on this device'};
-function dbPutW(w){if(!wcol)return;const v=clone(w);wq=wq.then(()=>wcol.doc(w.id).set(v)).then(ok,fail)}
-function dbDelW(id){if(!wcol)return;wq=wq.then(()=>wcol.doc(id).delete()).then(ok,fail)}
-(async()=>{try{if(!window.claude?.use)return;
- const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!u)return;
- const id=await u.id();if(!id)return;
- const c=db.doc('data/users/'+id+'/current'),wc=db.collection('data/users/'+id+'/lists/workouts');
- $('sync').textContent='Syncing…';
- const cs=await c.get();
- if(cs.exists&&!cs.metadata?.fromCache){const v=cs.data();if((v.u||0)>S.u){S.cur=v.cur?clone(v.cur):null;S.set=Object.assign(S.set,v.set||{});if(v.splits)S.splits=clone(v.splits);S.u=v.u}}
- const hs=await wc.get();cdoc=c;wcol=wc;
- if(!hs.metadata?.fromCache){const ids=new Set();for(const s of hs.docs){const w=s.data();if(!w||!w.id)continue;ids.add(w.id);if(!S.hist.some(h=>h.id===w.id))S.hist.push(clone(w))}
-  for(const h of S.hist)if(!ids.has(h.id))dbPutW(h)}
- S.hist.sort((a,b)=>b.start-a.start);ls.set(LSK,S);
- optsUI();renderLog();renderSplits();renderHist();rsUI();$('sync').textContent='Synced'}catch(e){$('sync').textContent='Saved on this device'}})();
+/* A backend (BE) is either Supabase (when config.js has keys) or Claude's artifact storage. Without one, data stays in this browser. */
+S.dirty=S.dirty||[];S.gone=S.gone||[];
+let BE=null,wq=Promise.resolve(),dt;
+const status=t=>{$('sync').textContent=t};
+const ok=()=>status(BE?'Synced':'Saved on this device'),fail=e=>{console.warn(e);status('Offline, saved on this device')};
+const q=fn=>{wq=wq.then(fn).then(ok,fail);return wq};
+const saveLocal=()=>ls.set(LSK,S);
+const stateV=()=>clone({cur:S.cur,set:S.set,splits:S.splits,u:S.u});
+function persist(){S.u=now();saveLocal();if(BE){clearTimeout(dt);dt=setTimeout(()=>{const b=BE;q(()=>b.putState(stateV()))},700)}}
+function dbPutW(w){if(!S.dirty.includes(w.id))S.dirty.push(w.id);S.gone=S.gone.filter(x=>x!==w.id);saveLocal();if(!BE)return;const b=BE,v=clone(w);
+ q(async()=>{await b.putW(v);S.dirty=S.dirty.filter(x=>x!==v.id);saveLocal()})}
+function dbDelW(id){S.dirty=S.dirty.filter(x=>x!==id);if(!S.gone.includes(id))S.gone.push(id);saveLocal();if(!BE)return;const b=BE;
+ q(async()=>{await b.delW(id);S.gone=S.gone.filter(x=>x!==id);saveLocal()})}
+let pulling=false;
+async function pull(){const b=BE;if(!b||pulling)return;pulling=true;status('Syncing…');
+ try{const st=await b.getState();
+  if(st&&(st.u||0)>S.u){S.cur=st.cur?clone(st.cur):null;S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);S.u=st.u}
+  else if(st===null||(st&&S.u>(st.u||0)))q(()=>b.putState(stateV()));
+  const list=await b.listW();
+  if(list){const first=S.who!==b.who,ids=new Set(list.map(w=>w.id));
+   const keep=S.hist.filter(h=>!ids.has(h.id)&&(first||S.dirty.includes(h.id)));
+   S.hist=list.filter(w=>!S.gone.includes(w.id)).concat(keep).sort((x,y)=>y.start-x.start);S.who=b.who;
+   for(const h of keep)dbPutW(h);for(const id of S.gone)dbDelW(id)}
+  saveLocal();optsUI();renderLog();renderSplits();renderHist();rsUI();if(BE===b)ok()}
+ catch(e){fail(e)}finally{pulling=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull()});
+
+const SB=window.WT_SUPABASE;
+if(SB&&SB.url&&SB.anonKey){
+ const acct=$('acct'),form=$('login'),msg=$('loginMsg');let sb=null,user=null;
+ acct.hidden=false;
+ const chk=r=>{if(r.error)throw r.error;return r.data};
+ function setUser(u){user=u||null;
+  if(user){const uid=user.id;BE={who:'sb:'+uid,
+    getState:async()=>{const d=chk(await sb.from('wt_state').select('data').eq('user_id',uid).maybeSingle());return d?d.data:null},
+    listW:async()=>chk(await sb.from('wt_workouts').select('data').eq('user_id',uid)).map(r=>r.data).filter(w=>w&&w.id),
+    putState:async v=>chk(await sb.from('wt_state').upsert({user_id:uid,data:v,updated_at:new Date().toISOString()})),
+    putW:async w=>chk(await sb.from('wt_workouts').upsert({user_id:uid,id:w.id,data:w,start_at:new Date(w.start).toISOString()},{onConflict:'user_id,id'})),
+    delW:async id=>chk(await sb.from('wt_workouts').delete().eq('user_id',uid).eq('id',id))};
+   acct.textContent='Sign out';acct.title='Signed in as '+(user.email||'');form.hidden=true;pull()}
+  else{BE=null;acct.textContent='Sign in to sync';acct.title='';status('Saved on this device')}}
+ acct.onclick=async()=>{if(user){try{await sb.auth.signOut()}catch{}setUser(null);toast('Signed out. Your data stays on this device too.')}else{form.hidden=!form.hidden;if(!form.hidden)$('email').focus()}};
+ form.addEventListener('submit',async e=>{e.preventDefault();if(!sb){msg.textContent='Still loading, try again in a moment.';return}
+  const email=$('email').value.trim();if(!email)return;msg.textContent='Sending…';
+  const r=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  msg.textContent=r.error?'Could not send the link: '+r.error.message:'Check your email for a sign-in link, and open it on this device.'});
+ const init=()=>{try{sb=window.supabase.createClient(SB.url,SB.anonKey);
+  sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if((u&&u.id)!==(user&&user.id))setTimeout(()=>setUser(u),0)})}catch(e){fail(e)}};
+ if(window.supabase?.createClient)init();else{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
+  sc.onload=init;sc.onerror=()=>status('Sync unavailable, saved on this device');document.head.appendChild(sc)}
+}else{
+ (async()=>{try{if(!window.claude?.use)return;
+  const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!u)return;
+  const id=await u.id();if(!id)return;
+  const c=db.doc('data/users/'+id+'/current'),wc=db.collection('data/users/'+id+'/lists/workouts');
+  BE={who:'cl:'+id,
+   getState:async()=>{const s=await c.get();if(s.metadata?.fromCache)return undefined;return s.exists?clone(s.data()):null},
+   listW:async()=>{const s=await wc.get();if(s.metadata?.fromCache)return null;return s.docs.map(d=>d.data()).filter(w=>w&&w.id).map(clone)},
+   putState:v=>c.set(v),putW:w=>wc.doc(w.id).set(w),delW:id=>wc.doc(id).delete()};
+  pull()}catch(e){fail(e)}})();
+}
 
 /* ---------- wire up ---------- */
 $('swGo').onclick=()=>{unlock();swToggle()};$('swLap').onclick=swLap;$('swReset').onclick=swReset;
