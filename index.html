@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <meta name="claude:search" content="A workout tracker with a huge clock showing time to the millisecond, a rest timer between sets and a smaller stopwatch. You build splits such as push, pull and legs, start a workout from one, and log reps, weight and the rest taken before every set. Finished workouts go into a history you can filter by split, with weekly totals. Clean white layout with huge black numerals and red controls, like a gym interval timer or lifting log app.">
+<script src="config.js"></script>
+<script>
+/* Start loading the sync library at once, in parallel with the page, when Supabase is configured. */
+(function(){var c=window.WT_SUPABASE;if(!(c&&c.url&&c.anonKey))return;
+ var l=document.createElement('link');l.rel='preconnect';l.href=c.url;document.head.appendChild(l);
+ window.WT_SB_READY=new Promise(function(ok,no){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';s.async=true;s.onload=ok;s.onerror=no;document.head.appendChild(s)});})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
@@ -230,7 +237,6 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:60
  </div>
 </dialog>
 
-<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -483,10 +489,9 @@ function dbDelW(id){S.dirty=S.dirty.filter(x=>x!==id);if(!S.gone.includes(id))S.
  q(async()=>{await b.delW(id);S.gone=S.gone.filter(x=>x!==id);saveLocal()})}
 let pulling=false;
 async function pull(){const b=BE;if(!b||pulling)return;pulling=true;status('Syncing…');
- try{const st=await b.getState();
+ try{const [st,list]=await Promise.all([b.getState(),b.listW()]);
   if(st&&(st.u||0)>S.u){S.cur=st.cur?clone(st.cur):null;S.set=Object.assign(S.set,st.set||{});if(st.splits)S.splits=clone(st.splits);S.u=st.u}
   else if(st===null||(st&&S.u>(st.u||0)))q(()=>b.putState(stateV()));
-  const list=await b.listW();
   if(list){const first=S.who!==b.who,ids=new Set(list.map(w=>w.id));
    const keep=S.hist.filter(h=>!ids.has(h.id)&&(first||S.dirty.includes(h.id)));
    S.hist=list.filter(w=>!S.gone.includes(w.id)).concat(keep).sort((x,y)=>y.start-x.start);S.who=b.who;
@@ -516,8 +521,7 @@ if(SB&&SB.url&&SB.anonKey){
   msg.textContent=r.error?'Could not send the link: '+r.error.message:'Check your email for a sign-in link, and open it on this device.'});
  const init=()=>{try{sb=window.supabase.createClient(SB.url,SB.anonKey);
   sb.auth.onAuthStateChange((ev,session)=>{const u=session?.user||null;if((u&&u.id)!==(user&&user.id))setTimeout(()=>setUser(u),0)})}catch(e){fail(e)}};
- if(window.supabase?.createClient)init();else{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js';
-  sc.onload=init;sc.onerror=()=>status('Sync unavailable, saved on this device');document.head.appendChild(sc)}
+ if(window.supabase?.createClient)init();else(window.WT_SB_READY||Promise.reject()).then(init,()=>status('Sync unavailable, saved on this device'));
 }else{
  (async()=>{try{if(!window.claude?.use)return;
   const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!u)return;
