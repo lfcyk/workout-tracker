@@ -109,6 +109,20 @@ input:focus,select:focus{border-color:var(--ink)}
 .stats b{display:block;font-size:clamp(30px,6vw,52px);font-weight:850;font-stretch:112%;line-height:1;font-variant-numeric:tabular-nums}
 .stats span{font-size:14px;color:var(--grey)}
 #hfilt{margin-bottom:8px}
+.cal{max-width:560px;margin:0 0 24px}
+.calh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.calh b{font-size:22px;font-weight:800;font-stretch:112%;margin-right:auto;order:-1}
+.calh button{font-size:28px;line-height:1}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-variant-numeric:tabular-nums}
+.calg .wd{font-size:13px;color:var(--grey);text-align:center;padding-bottom:2px}
+.calg .d{aspect-ratio:1;display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px;font-size:15px;font-weight:600;background:var(--bg);border:0;min-height:0;text-align:left;overflow:hidden}
+.calg .d small{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calg .w{background:var(--red);color:var(--onred);cursor:pointer}
+.calg .s{background:transparent;border:2px dashed var(--line);color:var(--grey)}
+.calg .s small{color:var(--grey);font-weight:500}
+.calg .t{outline:3px solid var(--ink);outline-offset:-3px}
+.calg .e{background:transparent}
+.cal .note{margin-top:10px}
 #hfilt button{background:var(--bg)}#hfilt button.sel{background:var(--ink)}
 #hist details{border-bottom:1px solid var(--line)}
 #hist summary{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px;padding:12px 0;cursor:pointer;list-style:none;align-items:baseline;font-variant-numeric:tabular-nums}
@@ -217,6 +231,11 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:60
  <div class="wrap">
   <h2>History</h2>
   <div class="stats" id="stats"></div>
+  <div class="cal">
+   <div class="calh"><button class="x" id="calPrev" aria-label="Previous month">‹</button><b id="calM"></b><button class="x" id="calNext" aria-label="Next month">›</button></div>
+   <div class="calg" id="calG"></div>
+   <p class="note" id="calN"></p>
+  </div>
   <div class="row" id="hfilt"></div>
   <div id="hist"></div>
  </div>
@@ -399,15 +418,38 @@ const vol=w=>w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+s.r*s.w,0),0);
 const nsets=w=>w.ex.reduce((a,e)=>a+e.sets.length,0);
 const avgRest=sets=>{const r=sets.map(s=>s.rs).filter(v=>v!=null);return r.length?r.reduce((a,b)=>a+b,0)/r.length:null};
 let hf='';
-function renderHist(){const u=S.set.unit;
+let calOff=0;
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function streak(byDay){let n=0;const d=new Date();d.setHours(12,0,0,0);if(!byDay.has(dkey(d)))d.setDate(d.getDate()-1);while(byDay.has(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderCal(){const byDay=new Map();for(const w of S.hist){const k=dkey(w.start);if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(w)}
+ const first=S.hist.length?new Date(Math.min(...S.hist.map(w=>w.start))):null;if(first)first.setHours(0,0,0,0);
+ const today=new Date();today.setHours(0,0,0,0);
+ const m=new Date(today.getFullYear(),today.getMonth()+calOff,1),dim=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),lead=(m.getDay()+6)%7;
+ $('calM').textContent=m.toLocaleDateString(undefined,{month:'long',year:'numeric'});$('calNext').disabled=calOff>=0;
+ let html=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<div class="wd">${d}</div>`).join('')+'<div class="d e"></div>'.repeat(lead);
+ let done=0,skip=0;
+ for(let i=1;i<=dim;i++){const d=new Date(m.getFullYear(),m.getMonth(),i),k=dkey(d),ws=byDay.get(k),isT=+d===+today;
+  if(ws){done++;const lbl=[...new Set(ws.map(w=>w.split||'Workout'))].join(', ');html+=`<button class="d w${isT?' t':''}" data-day="${k}" aria-label="${esc(d.toDateString()+': '+lbl)}"><span>${i}</span><small>${esc(lbl)}</small></button>`}
+  else if(first&&d>=first&&d<today){skip++;html+=`<div class="d s" aria-label="${esc(d.toDateString())}: skipped"><span>${i}</span><small>skipped</small></div>`}
+  else html+=`<div class="d${isT?' t':''}"><span>${i}</span></div>`}
+ $('calG').innerHTML=html;
+ const st=streak(byDay);
+ $('calN').textContent=S.hist.length?`${done} workout ${done===1?'day':'days'} and ${skip} skipped this month. Current streak: ${st} ${st===1?'day':'days'}. Tap a red day to see it.`:'Days you work out turn red here, and days you miss are marked as skipped.'}
+$('calPrev').onclick=()=>{calOff--;renderCal()};$('calNext').onclick=()=>{if(calOff<0){calOff++;renderCal()}};
+$('calG').addEventListener('click',e=>{const b=e.target.closest('button[data-day]');if(!b)return;
+ if(hf){hf='';renderHist()}
+ const ids=S.hist.filter(w=>dkey(w.start)===b.dataset.day).map(w=>w.id);let firstEl=null;
+ for(const el of document.querySelectorAll('#hist details')){if(ids.includes(el.dataset.wid)){el.open=true;firstEl=firstEl||el}}
+ firstEl?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});firstEl?.querySelector('summary')?.focus({preventScroll:true})});
+function renderHist(){const u=S.set.unit;renderCal();
  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const wk=S.hist.filter(w=>w.start>=+d);
  $('stats').innerHTML=[[wk.length,'workouts this week'],[wk.reduce((a,w)=>a+nsets(w),0),'sets this week'],[Math.round(wk.reduce((a,w)=>a+vol(w),0)).toLocaleString(),u+' lifted this week']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
  const names=[...new Set(S.hist.map(w=>w.split).filter(Boolean))];if(hf&&!names.includes(hf))hf='';
  $('hfilt').innerHTML=names.length?[['','All'],...names.map(n=>[n,n])].map(([v,l])=>`<button class="chip${hf===v?' sel':''}" data-f="${esc(v)}">${esc(l)}</button>`).join(''):'';
  const H=S.hist.filter(w=>!hf||w.split===hf);
  if(!H.length){$('hist').innerHTML=`<p class="empty">Finished workouts land here with their split, time, sets, reps, weight and rest.</p>`;return}
- $('hist').innerHTML=H.map(w=>`<details><summary><b>${esc(day(w.start))}, ${hm(w.start)}${w.split?`<em>${esc(w.split)}</em>`:''}</b><span>${dur(w.end-w.start)}</span><span class="hx">${nsets(w)} sets</span><span class="hx">${Math.round(vol(w)).toLocaleString()} ${u}</span></summary>
-  <div class="det">${w.ex.map(e=>{const ar=avgRest(e.sets);return `<p><b>${esc(e.n)}</b> · ${e.sets.length} sets<small>${e.sets.map(s=>s.r+(s.w?'×'+num(s.w):'')+(s.rs!=null?' ('+ms2(s.rs)+' rest)':'')).join(', ')}${ar!=null?' · average rest '+ms2(ar):''}</small></p>`}).join('')}<div class="acts"><button data-share="${esc(w.id)}">Share</button><button data-id="${esc(w.id)}">Delete workout</button></div></div></details>`).join('')}
+ $('hist').innerHTML=H.map(w=>`<details data-wid="${esc(w.id)}"><summary><b>${esc(day(w.start))}, ${hm(w.start)}${w.split?`<em>${esc(w.split)}</em>`:''}</b><span>${dur(w.end-w.start)}</span><span class="hx">${nsets(w)} ${nsets(w)===1?'set':'sets'}</span><span class="hx">${Math.round(vol(w)).toLocaleString()} ${u}</span></summary>
+  <div class="det">${w.ex.map(e=>{const ar=avgRest(e.sets);return `<p><b>${esc(e.n)}</b> · ${e.sets.length} ${e.sets.length===1?'set':'sets'}<small>${e.sets.map(s=>s.r+(s.w?'×'+num(s.w):'')+(s.rs!=null?' ('+ms2(s.rs)+' rest)':'')).join(', ')}${ar!=null?' · average rest '+ms2(ar):''}</small></p>`}).join('')}<div class="acts"><button data-share="${esc(w.id)}">Share</button><button data-id="${esc(w.id)}">Delete workout</button></div></div></details>`).join('')}
 $('hfilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;renderHist()});
 $('hist').addEventListener('click',e=>{const sh=e.target.closest('button[data-share]');if(sh){const w=S.hist.find(x=>x.id===sh.dataset.share);if(w)openShare(w);return}
  const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id,i=S.hist.findIndex(w=>w.id===id);if(i<0)return;const w=S.hist[i];

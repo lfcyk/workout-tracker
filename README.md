@@ -14,6 +14,10 @@ Finish a workout and tap **Share** (or open a workout in History and tap **Share
 
 On a phone, **Share** opens the share menu so you can pick Instagram. **Save image** downloads the PNG.
 
+## Calendar
+
+History has a month calendar: workout days are red with the split's name, missed days since your first workout are marked as skipped, and your current streak is shown under it. Tap a red day to jump to that workout.
+
 ## How data is stored
 
 - Without a backend, everything is saved in the browser's local storage.
