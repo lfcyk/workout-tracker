@@ -40,7 +40,7 @@ On iPhone, open the site in Safari, tap Share, then **Add to Home Screen**. On A
 
 ## Program templates
 
-In Splits, tap **Use a template** to pick a ready-made plan: full body (3 days), upper/lower (4 days), push/pull/legs (3 or 6 days) or a 5/3/1-style strength plan (4 days). Each one can be added next to your splits or replace them (with undo). Templates that suit your experience level are marked.
+In Splits, tap **Use a template** to pick a ready-made plan: full body (3 days), upper/lower (4 days), push/pull/legs (3 or 6 days) or a 5/3/1-style strength plan (4 days), plus full body and upper/lower plans for dumbbells only or dumbbells with a bench. Filter them by equipment at the top. Each one can be added next to your splits or replace them (with undo). Templates that suit your experience level are marked.
 
 ## Rest alerts
 
