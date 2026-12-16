@@ -4,6 +4,16 @@ A single-page workout tracker: a big clock (to the millisecond), a rest timer be
 
 Live site (once GitHub Pages is on): https://lfcyk.github.io/workout-tracker/
 
+## Sharing to Instagram
+
+Finish a workout and tap **Share** (or open a workout in History and tap **Share**). You get a 1080×1920 story image in one of three styles:
+
+- **Overlay (transparent)** – a see-through sticker. In Instagram Stories, open your photo, tap the sticker button, choose the photo sticker and pick the image.
+- **On my photo** – your results drawn over a photo you choose.
+- **Solid** – a finished dark card.
+
+On a phone, **Share** opens the share menu so you can pick Instagram. **Save image** downloads the PNG.
+
 ## How data is stored
 
 - Without a backend, everything is saved in the browser's local storage.

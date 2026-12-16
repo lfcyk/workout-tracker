@@ -118,6 +118,20 @@ input:focus,select:focus{border-color:var(--ink)}
 #toast.show{transform:translate(-50%,0);visibility:visible}
 #toast button{border-color:var(--bg);color:var(--bg);min-height:44px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#shareDlg{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(920px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+#shareDlg::backdrop{background:rgba(0,0,0,.6)}
+.shead{display:flex;align-items:center;gap:8px;padding:16px 20px;border-bottom:4px solid var(--ink)}
+.shead h2{font-size:26px;margin-right:auto}
+.shbody{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:20px}
+@media(min-width:700px){.shbody{grid-template-columns:minmax(0,300px) minmax(0,1fr)}}
+.prev{aspect-ratio:9/16;max-height:60dvh;margin:0 auto;background:#e9e9e9 conic-gradient(#d4d4d4 25%,#e9e9e9 0 50%,#d4d4d4 0 75%,#e9e9e9 0) 0 0/24px 24px}
+.prev img{display:block;width:100%;height:100%;object-fit:contain}
+.shctl{display:flex;flex-direction:column;gap:14px}
+.filebtn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 18px;border:2px solid var(--ink);font-weight:700;cursor:pointer;align-self:flex-start}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn:focus-within{outline:3px solid var(--red);outline-offset:2px}
+a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:0 18px;border:2px solid var(--ink);color:var(--ink);font-weight:700;text-decoration:none;flex:1 1 120px}
+#hist .det .acts{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -201,7 +215,20 @@ input:focus,select:focus{border-color:var(--ink)}
  </div>
 </section>
 
-<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo">Undo</button></div>
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastShare" hidden>Share</button><button id="toastUndo">Undo</button></div>
+
+<dialog id="shareDlg" aria-labelledby="shTitle">
+ <div class="shead"><h2 id="shTitle">Share workout</h2><button class="x" id="shClose">Close</button></div>
+ <div class="shbody">
+  <div class="prev" id="shPrev"><img id="shImg" alt="Preview of the image you will share"></div>
+  <div class="shctl">
+   <div class="row" id="shStyle"></div>
+   <label class="filebtn">Choose a photo<input type="file" accept="image/*" id="shPhoto"></label>
+   <p class="note" id="shHint"></p>
+   <div class="row"><button class="go" id="shGo">Share</button><a class="dl" id="shDl" download="workout.png" href="#">Save image</a></div>
+  </div>
+ </div>
+</dialog>
 
 <script src="config.js"></script>
 <script>
@@ -334,7 +361,7 @@ $('exs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]')
 $('finish').addEventListener('click',()=>{const c=S.cur;if(!c)return;const before=clone(c);c.ex=c.ex.filter(e=>e.sets.length);
  if(!c.ex.length){S.cur=null;persist();renderLog();toast('Empty workout discarded',()=>{S.cur=before;persist();renderLog()});return}
  c.end=now();S.hist.unshift(c);S.cur=null;persist();dbPutW(c);renderLog();renderHist();
- toast('Workout saved',()=>{S.hist=S.hist.filter(w=>w.id!==c.id);S.cur=before;persist();dbDelW(c.id);renderLog();renderHist()})});
+ toast('Workout saved',()=>{S.hist=S.hist.filter(w=>w.id!==c.id);S.cur=before;persist();dbDelW(c.id);renderLog();renderHist()},()=>openShare(c))});
 
 /* ---------- splits ---------- */
 function ownSplits(){if(!S.splits)S.splits=clone(DEF);return S.splits}
@@ -374,10 +401,58 @@ function renderHist(){const u=S.set.unit;
  const H=S.hist.filter(w=>!hf||w.split===hf);
  if(!H.length){$('hist').innerHTML=`<p class="empty">Finished workouts land here with their split, time, sets, reps, weight and rest.</p>`;return}
  $('hist').innerHTML=H.map(w=>`<details><summary><b>${esc(day(w.start))}, ${hm(w.start)}${w.split?`<em>${esc(w.split)}</em>`:''}</b><span>${dur(w.end-w.start)}</span><span class="hx">${nsets(w)} sets</span><span class="hx">${Math.round(vol(w)).toLocaleString()} ${u}</span></summary>
-  <div class="det">${w.ex.map(e=>{const ar=avgRest(e.sets);return `<p><b>${esc(e.n)}</b> · ${e.sets.length} sets<small>${e.sets.map(s=>s.r+(s.w?'×'+num(s.w):'')+(s.rs!=null?' ('+ms2(s.rs)+' rest)':'')).join(', ')}${ar!=null?' · average rest '+ms2(ar):''}</small></p>`}).join('')}<button data-id="${esc(w.id)}">Delete workout</button></div></details>`).join('')}
+  <div class="det">${w.ex.map(e=>{const ar=avgRest(e.sets);return `<p><b>${esc(e.n)}</b> · ${e.sets.length} sets<small>${e.sets.map(s=>s.r+(s.w?'×'+num(s.w):'')+(s.rs!=null?' ('+ms2(s.rs)+' rest)':'')).join(', ')}${ar!=null?' · average rest '+ms2(ar):''}</small></p>`}).join('')}<div class="acts"><button data-share="${esc(w.id)}">Share</button><button data-id="${esc(w.id)}">Delete workout</button></div></div></details>`).join('')}
 $('hfilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hf=b.dataset.f;renderHist()});
-$('hist').addEventListener('click',e=>{const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id,i=S.hist.findIndex(w=>w.id===id);if(i<0)return;const w=S.hist[i];
+$('hist').addEventListener('click',e=>{const sh=e.target.closest('button[data-share]');if(sh){const w=S.hist.find(x=>x.id===sh.dataset.share);if(w)openShare(w);return}
+ const b=e.target.closest('button[data-id]');if(!b)return;const id=b.dataset.id,i=S.hist.findIndex(w=>w.id===id);if(i<0)return;const w=S.hist[i];
  S.hist.splice(i,1);persist();dbDelW(id);renderHist();renderLog();toast('Workout deleted',()=>{S.hist.splice(i,0,w);persist();dbPutW(w);renderHist();renderLog()})});
+
+/* ---------- share card ---------- */
+const SH_STYLES=[['overlay','Overlay (transparent)'],['photo','On my photo'],['solid','Solid']];
+let shW=null,shStyle='overlay',shPhoto=null,shBlob=null,shUrl=null,shN=0;
+function exLine(e,u){const rs=e.sets.map(s=>s.r),same=rs.every(r=>r===rs[0]),top=Math.max(...e.sets.map(s=>s.w));
+ return (same?e.sets.length+' × '+rs[0]:rs.join(', '))+(top?'  ·  '+num(top)+' '+u:'')}
+function fitFont(x,txt,weight,size,max){do{x.font=`${weight} ${size}px Archivo, system-ui, sans-serif`;size-=4}while(x.measureText(txt).width>max&&size>40);return size+4}
+function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',red='#ff2d4b';let y=0;
+ const t=(txt,weight,size,col,X,align='left',alpha=1)=>{if(dry)return;x.globalAlpha=alpha;x.fillStyle=col;x.textAlign=align;x.font=`${weight} ${size}px Archivo, system-ui, sans-serif`;x.fillText(txt,X,y);x.globalAlpha=1};
+ try{x.fontStretch='expanded'}catch{}
+ y+=46;t(day(w.start)+'  ·  '+hm(w.start),600,46,white,P,'left',.85);
+ const title=w.split?w.split+' day':'Workout';const fs=fitFont(x,title,850,200,W-2*P);y+=fs*1.02;t(title,850,fs,white,P);
+ y+=30;if(!dry){x.fillStyle=red;x.fillRect(P,y,140,12)}y+=12;
+ const ar=avgRest(w.ex.flatMap(e=>e.sets));
+ const st=[[dur(w.end-w.start),'Time'],[Math.round(vol(w)).toLocaleString(),u+' lifted'],[String(nsets(w)),'Sets']];
+ y+=150;st.forEach(([v,l],i)=>{const X=P+i*(W-2*P)/3;const vs=fitFont(x,v,850,110,(W-2*P)/3-44);t(v,850,vs,white,X)});
+ y+=62;st.forEach(([v,l],i)=>t(l,500,42,white,P+i*(W-2*P)/3,'left',.8));
+ if(ar!=null){y+=76;t('Average rest '+ms2(ar),500,42,white,P,'left',.8)}
+ y+=60;if(!dry){x.globalAlpha=.45;x.fillStyle=white;x.fillRect(P,y,W-2*P,3);x.globalAlpha=1}
+ const L=w.ex.slice(0,7);for(const e of L){y+=100;const name=e.n;x.font=`700 54px Archivo, system-ui, sans-serif`;
+  const right=exLine(e,u);x.font=`500 46px Archivo, system-ui, sans-serif`;const rw=x.measureText(right).width;
+  let nm=name;x.font=`700 54px Archivo, system-ui, sans-serif`;while(x.measureText(nm).width>W-2*P-rw-40&&nm.length>4)nm=nm.slice(0,-2);if(nm!==name)nm=nm.slice(0,-1)+'…';
+  t(nm,700,54,white,P);t(right,500,46,white,W-P,'right',.9)}
+ if(w.ex.length>L.length){y+=80;t('+ '+(w.ex.length-L.length)+' more',500,44,white,P,'left',.8)}
+ y+=130;t('Workout tracker',600,38,white,P,'left',.7);
+ return y+40}
+async function renderShare(){const n=++shN;$('shGo').disabled=true;
+ $('shStyle').innerHTML=SH_STYLES.map(([k,l])=>`<button class="chip${shStyle===k?' sel':''}" data-k="${k}">${l}</button>`).join('');
+ $('shHint').textContent=shStyle==='overlay'?'A see-through sticker. In Instagram Stories, open your photo, tap the sticker button, choose the photo sticker and pick this image.':shStyle==='photo'?(shPhoto?'Your photo with the results on top, ready to post as a story.':'Choose a photo to put your results on.'):'A finished story card on a dark background.';
+ try{await Promise.all([document.fonts.load('850 100px Archivo'),document.fonts.load('500 40px Archivo')])}catch{}
+ const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+ const h=drawCard(x,true);
+ if(shStyle==='solid'){x.fillStyle='#0d0d0d';x.fillRect(0,0,1080,1920)}
+ if(shStyle==='photo'){if(shPhoto){const s=Math.max(1080/shPhoto.width,1920/shPhoto.height),iw=shPhoto.width*s,ih=shPhoto.height*s;x.drawImage(shPhoto,(1080-iw)/2,(1920-ih)/2,iw,ih)}else{x.fillStyle='#3a3a3a';x.fillRect(0,0,1080,1920)}
+  const g=x.createLinearGradient(0,1920-h-260,0,1920);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.35,'rgba(0,0,0,.55)');g.addColorStop(1,'rgba(0,0,0,.85)');x.fillStyle=g;x.fillRect(0,0,1080,1920)}
+ x.save();x.translate(0,shStyle==='photo'?1920-h-80:Math.max(120,(1920-h)/2));
+ if(shStyle==='overlay'){x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=16;x.shadowOffsetY=3}
+ drawCard(x,false);x.restore();
+ c.toBlob(b=>{if(n!==shN||!b)return;shBlob=b;if(shUrl)URL.revokeObjectURL(shUrl);shUrl=URL.createObjectURL(b);$('shImg').src=shUrl;$('shDl').href=shUrl;
+  $('shDl').download='workout-'+new Date(shW.start).toLocaleDateString('en-CA')+'.png';$('shGo').disabled=false},'image/png')}
+function openShare(w){shW=w;renderShare();try{$('shareDlg').showModal()}catch{$('shareDlg').setAttribute('open','')}}
+$('shStyle').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shStyle=b.dataset.k;if(shStyle==='photo'&&!shPhoto)$('shPhoto').click();renderShare()});
+$('shPhoto').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{shPhoto=await createImageBitmap(f)}catch{const im=new Image();im.src=URL.createObjectURL(f);await im.decode().catch(()=>{});shPhoto=im}shStyle='photo';renderShare()});
+$('shClose').onclick=()=>{try{$('shareDlg').close()}catch{$('shareDlg').removeAttribute('open')}};
+$('shGo').onclick=async()=>{if(!shBlob)return;const f=new File([shBlob],$('shDl').download,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')$('shHint').textContent='Sharing did not work here. Use Save image, then post it from your photos.'}}
+ else{$('shHint').textContent='This browser cannot open the share menu. Use Save image, then post it from your photos.'}};
 
 /* ---------- options ---------- */
 function optsUI(){$('optAuto').checked=S.set.auto;$('optSnd').checked=S.set.snd;$('optUnit').value=S.set.unit}
@@ -387,7 +462,9 @@ $('optUnit').onchange=e=>{S.set.unit=e.target.value;persist();renderLog();render
 
 /* ---------- toast ---------- */
 let tt,undoFn=null;
-function toast(msg,fn){$('toastMsg').textContent=msg;undoFn=fn||null;$('toastUndo').hidden=!fn;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+let shareFn=null;
+function toast(msg,fn,sh){$('toastMsg').textContent=msg;undoFn=fn||null;shareFn=sh||null;$('toastUndo').hidden=!fn;$('toastShare').hidden=!sh;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+$('toastShare').onclick=()=>{const f=shareFn;$('toast').classList.remove('show');f&&f()};
 $('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('show');f&&f()};
 
 /* ---------- storage + sync ---------- */
