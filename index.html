@@ -377,7 +377,7 @@ function startSplit(id){const sp=splits().find(s=>s.id===id);if(!sp)return;unloc
  if(S.cur&&S.cur.split&&S.cur.split!==sp.name){S.cur=null}
  startCur(sp.name);for(const p of sp.ex)pushEx(p.n,p);persist();renderLog();
  window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}
-function heroUI(){$('hero').hidden=!S.cur&&!T.rs.on&&!T.sw.on}
+function heroUI(){$('hero').hidden=!S.cur}
 function renderLog(){const c=S.cur,u=S.set.unit;heroUI();
  $('finish').disabled=!c;
  $('todayH').textContent=c?.split?c.split+' day':'Today';
