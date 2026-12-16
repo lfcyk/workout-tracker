@@ -30,6 +30,13 @@ claude-header h1{margin:0;font-size:17px;font-stretch:108%;font-weight:700;line-
 .login label{display:block;font-weight:700;margin-bottom:8px}
 .login .note{margin-top:8px}
 [hidden]{display:none!important}
+body.pg-members .main{display:none!important}body:not(.pg-members) #membersPage{display:none}
+.badge{display:inline-block;min-width:20px;height:20px;line-height:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--red);color:var(--onred);font-size:12px;text-align:center}
+.mh{font-size:15px;font-weight:700;margin:22px 0 6px}
+.mrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mrow b{font-weight:600;overflow-wrap:anywhere;margin-right:auto}
+.mrow small{color:var(--grey);font-size:13px}
+.mrow .ok{background:var(--red);border-color:var(--red);color:var(--onred)}
 h2{font-size:clamp(20px,3vw,24px);font-stretch:108%;font-weight:700;line-height:1.05;margin:0}
 .hero .wrap{container-type:inline-size}
 .dig{font-weight:600;font-stretch:105%;font-variant-numeric:tabular-nums;line-height:.92;letter-spacing:-.02em;white-space:nowrap}
@@ -156,7 +163,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
 </style>
 </head>
 <body>
-<claude-header><h1>Workout tracker</h1><span id="sync">Saved on this device</span><button class="chip" id="acct" hidden>Sign in to sync</button></claude-header>
+<claude-header><h1>Workout tracker</h1><span id="sync">Saved on this device</span><button class="chip" id="adminBtn" hidden>Members<span class="badge" id="badge" hidden></span></button><button class="chip" id="acct" hidden>Sign in to sync</button></claude-header>
 <form class="band login" id="login" hidden>
  <div class="wrap">
   <label for="email">Sign in with your email to sync your log across devices</label>
@@ -165,7 +172,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
  </div>
 </form>
 
-<section class="band hero" id="hero">
+<section class="band hero main" id="hero">
  <div class="wrap">
   <div class="dig" id="clock"><span class="b">--:--:--</span><span class="m">.---</span></div>
   <div id="date"></div>
@@ -196,7 +203,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
  </div>
 </section>
 
-<section class="band log">
+<section class="band log main">
  <div class="wrap">
   <div class="lh">
    <h2 id="todayH">Today</h2>
@@ -219,7 +226,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
  </div>
 </section>
 
-<section class="band">
+<section class="band main">
  <div class="wrap">
   <div class="lh"><h2>Splits</h2><button id="newSplit" style="margin-left:auto">New split</button></div>
   <p class="note" id="splitNote"></p>
@@ -227,7 +234,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
  </div>
 </section>
 
-<section class="band log">
+<section class="band log main">
  <div class="wrap">
   <h2>History</h2>
   <div class="stats" id="stats"></div>
@@ -238,6 +245,16 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
   </div>
   <div class="row" id="hfilt"></div>
   <div id="hist"></div>
+ </div>
+</section>
+
+<section class="band" id="membersPage">
+ <div class="wrap">
+  <div class="lh"><h2>Members</h2><button id="membersBack" style="margin-left:auto">Back to workouts</button></div>
+  <p class="note" id="mNote">People who sign up wait here until you approve them. Approved members can sync their own workouts; nobody can see anyone else's data.</p>
+  <div class="row" style="margin:14px 0"><button id="notifyBtn" hidden>Turn on sign-up alerts</button></div>
+  <h3 class="mh">Waiting for approval</h3><div id="mPending"></div>
+  <h3 class="mh">Approved</h3><div id="mApproved"></div>
  </div>
 </section>
 
@@ -509,7 +526,7 @@ $('optUnit').onchange=e=>{S.set.unit=e.target.value;persist();renderLog();render
 /* ---------- toast ---------- */
 let tt,undoFn=null;
 let shareFn=null;
-function toast(msg,fn,sh){$('toastMsg').textContent=msg;undoFn=fn||null;shareFn=sh||null;$('toastUndo').hidden=!fn;$('toastShare').hidden=!sh;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+function toast(msg,fn,sh,shLabel){$('toastMsg').textContent=msg;undoFn=fn||null;shareFn=sh||null;$('toastUndo').hidden=!fn;$('toastShare').hidden=!sh;$('toastShare').textContent=shLabel||'Share';$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),5000)}
 $('toastShare').onclick=()=>{const f=shareFn;$('toast').classList.remove('show');f&&f()};
 $('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('show');f&&f()};
 
@@ -546,14 +563,47 @@ if(SB&&SB.url&&SB.anonKey){
  acct.hidden=false;let pendingBE=null;
  /* Accounts need the owner's approval (wt_members.approved). Until then nothing syncs and data stays on this device. */
  async function checkApproval(be){status('Checking account…');let ok=true;
-  try{const r=await sb.from('wt_members').select('approved').eq('user_id',user.id).maybeSingle();
-   if(r.error){if(!/wt_members|schema cache|does not exist/i.test(r.error.message||''))throw r.error}else ok=!!(r.data&&r.data.approved)}
+  try{let r=await sb.from('wt_members').select('approved,is_admin').eq('user_id',user.id).maybeSingle();
+   if(r.error&&/is_admin/.test(r.error.message||''))r=await sb.from('wt_members').select('approved').eq('user_id',user.id).maybeSingle();
+   if(r.error){if(!/wt_members|schema cache|does not exist/i.test(r.error.message||''))throw r.error}else{ok=!!(r.data&&r.data.approved);setAdmin(!!(r.data&&r.data.is_admin))}}
   catch(e){fail(e);pendingBE=be;return}
   if(!user||be.who!=='sb:'+user.id)return;
   if(ok){pendingBE=null;BE=be;form.hidden=true;pull()}else{pendingBE=be;BE=null;status('Waiting for approval');
    form.hidden=false;form.querySelector('.addex').hidden=true;form.querySelector('label').hidden=true;msg.textContent='Your account is waiting for approval. Your workouts are saved on this device and will sync once you are approved.'}}
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&pendingBE&&user)checkApproval(pendingBE)});
  const chk=r=>{if(r.error)throw r.error;return r.data};
+ /* ---------- admin: members page ---------- */
+ let isAdmin=false,members=[],seen=null,chan=null;
+ function route(){const on=isAdmin&&location.hash==='#members';document.body.classList.toggle('pg-members',on);if(on){window.scrollTo(0,0);loadMembers()}}
+ function setAdmin(v){if(v===isAdmin)return;isAdmin=v;$('adminBtn').hidden=!v;
+  if(v){loadMembers(true);try{chan=sb.channel('wt-members').on('postgres_changes',{event:'*',schema:'public',table:'wt_members'},()=>loadMembers(true)).subscribe()}catch(e){console.warn(e)}}
+  else{members=[];seen=null;if(chan){try{sb.removeChannel(chan)}catch{}chan=null}}
+  $('notifyBtn').hidden=!(v&&'Notification' in window&&Notification.permission!=='granted');route()}
+ async function loadMembers(alert){if(!isAdmin)return;
+  const r=await sb.from('wt_members').select('user_id,email,approved,created_at').order('created_at',{ascending:false});
+  if(r.error){$('mNote').textContent='Could not load members: '+r.error.message;return}
+  members=r.data||[];const pend=members.filter(m=>!m.approved);
+  $('badge').textContent=pend.length;$('badge').hidden=!pend.length;
+  const ids=new Set(pend.map(m=>m.user_id));
+  if(alert){const fresh=seen?pend.filter(m=>!seen.has(m.user_id)):pend;
+   if(fresh.length&&location.hash!=='#members'){const who=fresh.length===1?(fresh[0].email||'Someone')+' wants':fresh.length+' people want';
+    toast(who+' to join',null,()=>{location.hash='members'},'Review');
+    if(seen&&'Notification' in window&&Notification.permission==='granted'){try{new Notification('New sign-up',{body:who+' to join Workout tracker'})}catch{}}}}
+  seen=ids;renderMembers()}
+ function renderMembers(){const me=user?.id,row=(m,btns)=>`<div class="mrow"><b>${esc(m.email||'(no email)')}</b><small>Signed up ${esc(day(new Date(m.created_at).getTime()))}</small>${btns}</div>`;
+  const pend=members.filter(m=>!m.approved),appr=members.filter(m=>m.approved);
+  $('mPending').innerHTML=pend.map(m=>row(m,`<button class="ok" data-ap="${esc(m.user_id)}">Approve</button><button data-del="${esc(m.user_id)}">Decline</button>`)).join('')||'<p class="note">Nobody is waiting.</p>';
+  $('mApproved').innerHTML=appr.map(m=>row(m,m.user_id===me?'<small>You</small>':`<button data-un="${esc(m.user_id)}">Remove access</button>`)).join('')||'<p class="note">No approved members yet.</p>'}
+ $('membersPage').addEventListener('click',async e=>{const b=e.target.closest('button[data-ap],button[data-del],button[data-un]');if(!b)return;b.disabled=true;
+  const id=b.dataset.ap||b.dataset.del||b.dataset.un,m=members.find(x=>x.user_id===id),email=m?.email||'Member';
+  const r=b.dataset.del?await sb.from('wt_members').delete().eq('user_id',id):await sb.from('wt_members').update({approved:!!b.dataset.ap}).eq('user_id',id);
+  if(r.error){b.disabled=false;toast('That did not work: '+r.error.message);return}
+  toast(b.dataset.ap?email+' approved':b.dataset.del?email+' declined':email+' can no longer sync');loadMembers()});
+ $('adminBtn').onclick=()=>{location.hash='members'};
+ $('membersBack').onclick=()=>{history.replaceState(null,'',location.pathname+location.search);route()};
+ window.addEventListener('hashchange',route);
+ $('notifyBtn').onclick=async()=>{try{const p=await Notification.requestPermission();$('notifyBtn').hidden=p==='granted';if(p==='granted')toast('Alerts are on while the app is open')}catch{}};
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&isAdmin)loadMembers(true)});
  function setUser(u){user=u||null;
   if(user){const uid=user.id;const be={who:'sb:'+uid,
     getState:async()=>{const d=chk(await sb.from('wt_state').select('data').eq('user_id',uid).maybeSingle());return d?d.data:null},
@@ -562,7 +612,7 @@ if(SB&&SB.url&&SB.anonKey){
     putW:async w=>chk(await sb.from('wt_workouts').upsert({user_id:uid,id:w.id,data:w,start_at:new Date(w.start).toISOString()},{onConflict:'user_id,id'})),
     delW:async id=>chk(await sb.from('wt_workouts').delete().eq('user_id',uid).eq('id',id))};
    acct.textContent='Sign out';acct.title='Signed in as '+(user.email||'');form.hidden=true;checkApproval(be)}
-  else{BE=null;pendingBE=null;form.hidden=true;msg.textContent='';form.querySelector('.addex').hidden=false;form.querySelector('label').hidden=false;acct.textContent='Sign in to sync';acct.title='';status('Saved on this device')}}
+  else{BE=null;pendingBE=null;setAdmin(false);form.hidden=true;msg.textContent='';form.querySelector('.addex').hidden=false;form.querySelector('label').hidden=false;acct.textContent='Sign in to sync';acct.title='';status('Saved on this device')}}
  acct.onclick=async()=>{if(user){try{await sb.auth.signOut()}catch{}setUser(null);toast('Signed out. Your data stays on this device too.')}else{form.hidden=!form.hidden;if(!form.hidden)$('email').focus()}};
  form.addEventListener('submit',async e=>{e.preventDefault();if(!sb){msg.textContent='Still loading, try again in a moment.';return}
   const email=$('email').value.trim();if(!email)return;msg.textContent='Sending…';

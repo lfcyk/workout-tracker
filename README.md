@@ -35,6 +35,8 @@ History has a month calendar: workout days are red with the split's name, missed
 
 Run `supabase/approval.sql` after `schema.sql`. New accounts then wait for approval: set `approved` to true for them in **Table Editor > wt_members**. Accounts that exist when you run it are approved. The bottom of that file shows how to turn approval off.
 
+To approve people inside the app, also run `supabase/admin.sql`, then make yourself admin with the `update ... set is_admin = true` line at its end (with your email). A **Members** button with a badge then appears for you: it opens a page where you approve or decline sign-ups, you get a popup when someone is waiting, and you can turn on browser alerts while the app is open.
+
 The anon key is designed to be public. Row level security in `supabase/schema.sql` is what keeps the data private, so never put the `service_role` key in `config.js`.
 
 ## Files
