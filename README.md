@@ -6,7 +6,7 @@ Live site (once GitHub Pages is on): https://lfcyk.github.io/workout-tracker/
 
 ## Auto-finish
 
-A workout left open (tab closed, forgotten) is finished automatically the next time the app is open, once nothing has been logged for 3 hours, or once the day has changed and nothing was logged in the last hour. It ends at the last logged set, so its duration stays right. With sync on, the app first checks the server so a workout still being logged on another device is not cut short.
+A workout left open (tab closed, forgotten) is finished automatically the next time the app is open, once nothing has been logged for 5 hours, or once the day has changed and nothing was logged in the last hour. It ends at the last logged set, so its duration stays right. With sync on, the app first checks the server so a workout still being logged on another device is not cut short.
 
 ## Timed exercises
 
