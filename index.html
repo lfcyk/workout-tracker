@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="wt-build" content="2026-12-16-1505">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -683,6 +684,10 @@ $('rsGo').onclick=rsStart;$('rsMinus').onclick=()=>rsAdd(-15000);$('rsPlus').onc
 document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,button')||e.metaKey||e.ctrlKey)return;
  if(e.code==='Space'){e.preventDefault();rsStart()}else if(e.key==='s'){unlock();swToggle()}else if(e.key==='l')swLap()});
 optsUI();swUI();lapsUI();rsUI();renderLog();renderSplits();renderHist();requestAnimationFrame(frame);
+/* GitHub Pages lets browsers keep an old copy for ~10 min: offer a reload when a newer build is published. */
+const BUILD=document.querySelector('meta[name=wt-build]')?.content;
+async function checkUpdate(){if(!BUILD||!/^https?:$/.test(location.protocol))return;try{const t=await (await fetch(location.pathname,{cache:'no-store'})).text(),m=t.match(/name="wt-build" content="([^"]+)"/);if(m&&m[1]!==BUILD)toast('A new version of the app is available',null,()=>location.reload(),'Reload')}catch{}}
+setTimeout(checkUpdate,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
 setTimeout(autoFinish,(window.WT_SUPABASE?.url||window.claude?.use)?8000:500);
 }
 </script>
