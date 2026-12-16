@@ -6,7 +6,7 @@ Live site (once GitHub Pages is on): https://lfcyk.github.io/workout-tracker/
 
 ## Sharing to Instagram
 
-Finish a workout and tap **Share** (or open a workout in History and tap **Share**). You get a 1080×1920 story image in one of three styles:
+Finish a workout and tap **Share** (or open a workout in History and tap **Share**). You get a 1080×1920 story image showing duration, volume and personal records (heavier weight, or more reps at your best weight, than any earlier workout), plus the app's link, in one of three styles:
 
 - **Overlay (transparent)** – a see-through sticker. In Instagram Stories, open your photo, tap the sticker button, choose the photo sticker and pick the image.
 - **On my photo** – your results drawn over a photo you choose.

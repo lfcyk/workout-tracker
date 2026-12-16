@@ -416,27 +416,24 @@ $('hist').addEventListener('click',e=>{const sh=e.target.closest('button[data-sh
 /* ---------- share card ---------- */
 const SH_STYLES=[['overlay','Overlay (transparent)'],['photo','On my photo'],['solid','Solid']];
 let shW=null,shStyle='overlay',shPhoto=null,shBlob=null,shUrl=null,shN=0;
-function exLine(e,u){const rs=e.sets.map(s=>s.r),same=rs.every(r=>r===rs[0]),top=Math.max(...e.sets.map(s=>s.w));
- return (same?e.sets.length+' × '+rs[0]:rs.join(', '))+(top?'  ·  '+num(top)+' '+u:'')}
 function fitFont(x,txt,weight,size,max){do{x.font=`${weight} ${size}px Archivo, system-ui, sans-serif`;size-=4}while(x.measureText(txt).width>max&&size>40);return size+4}
+function recordsIn(w){const out=[];
+ for(const e of w.ex){const k=low(e.n),prev=S.hist.filter(h=>h.id!==w.id&&h.start<w.start).flatMap(h=>h.ex.filter(x=>low(x.n)===k).flatMap(x=>x.sets));
+  if(!prev.length||!e.sets.length)continue;
+  const pw=Math.max(...prev.map(s=>s.w)),cw=Math.max(...e.sets.map(s=>s.w));
+  if(cw>pw){out.push({n:e.n,txt:num(cw)+' '+S.set.unit});continue}
+  if(cw===pw){const pr=Math.max(...prev.filter(s=>s.w===pw).map(s=>s.r)),cr=Math.max(...e.sets.filter(s=>s.w===cw).map(s=>s.r));if(cr>pr)out.push({n:e.n,txt:cr+' reps'+(cw?' at '+num(cw)+' '+S.set.unit:'')})}}
+ return out}
+const APP_LINK=/github\.io$/.test(location.hostname)?(location.host+location.pathname).replace(/\/(index\.html)?$/,''):'lfcyk.github.io/workout-tracker';
 function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',red='#ff2d4b';let y=0;
- const t=(txt,weight,size,col,X,align='left',alpha=1)=>{if(dry)return;x.globalAlpha=alpha;x.fillStyle=col;x.textAlign=align;x.font=`${weight} ${size}px Archivo, system-ui, sans-serif`;x.fillText(txt,X,y);x.globalAlpha=1};
- try{x.fontStretch='expanded'}catch{}
- y+=46;t(day(w.start)+'  ·  '+hm(w.start),600,46,white,P,'left',.85);
+ const t=(txt,weight,size,col,X,alpha=1)=>{if(dry)return;x.globalAlpha=alpha;x.fillStyle=col;x.textAlign='left';x.font=`${weight} ${size}px Archivo, system-ui, sans-serif`;x.fillText(txt,X,y);x.globalAlpha=1};
+ y+=46;t(day(w.start)+'  ·  '+hm(w.start),600,46,white,P,.85);
  const title=w.split?w.split+' day':'Workout';const fs=fitFont(x,title,850,200,W-2*P);y+=fs*1.02;t(title,850,fs,white,P);
  y+=30;if(!dry){x.fillStyle=red;x.fillRect(P,y,140,12)}y+=12;
- const ar=avgRest(w.ex.flatMap(e=>e.sets));
- const st=[[dur(w.end-w.start),'Time'],[Math.round(vol(w)).toLocaleString(),u+' lifted'],[String(nsets(w)),'Sets']];
- y+=150;st.forEach(([v,l],i)=>{const X=P+i*(W-2*P)/3;const vs=fitFont(x,v,850,110,(W-2*P)/3-44);t(v,850,vs,white,X)});
- y+=62;st.forEach(([v,l],i)=>t(l,500,42,white,P+i*(W-2*P)/3,'left',.8));
- if(ar!=null){y+=76;t('Average rest '+ms2(ar),500,42,white,P,'left',.8)}
- y+=60;if(!dry){x.globalAlpha=.45;x.fillStyle=white;x.fillRect(P,y,W-2*P,3);x.globalAlpha=1}
- const L=w.ex.slice(0,7);for(const e of L){y+=100;const name=e.n;x.font=`700 54px Archivo, system-ui, sans-serif`;
-  const right=exLine(e,u);x.font=`500 46px Archivo, system-ui, sans-serif`;const rw=x.measureText(right).width;
-  let nm=name;x.font=`700 54px Archivo, system-ui, sans-serif`;while(x.measureText(nm).width>W-2*P-rw-40&&nm.length>4)nm=nm.slice(0,-2);if(nm!==name)nm=nm.slice(0,-1)+'…';
-  t(nm,700,54,white,P);t(right,500,46,white,W-P,'right',.9)}
- if(w.ex.length>L.length){y+=80;t('+ '+(w.ex.length-L.length)+' more',500,44,white,P,'left',.8)}
- y+=130;t('Workout tracker',600,38,white,P,'left',.7);
+ const rec=recordsIn(w);
+ const st=[['Duration',dur(w.end-w.start)],['Volume',Math.round(vol(w)).toLocaleString()+' '+u],['Records',String(rec.length)]];
+ for(const [l,v] of st){y+=100;t(l,600,46,white,P,.8);const vs=fitFont(x,v,850,150,W-2*P);y+=vs*1.0;t(v,850,vs,l==='Records'&&rec.length?red:white,P)}
+ y+=120;t(APP_LINK,600,40,white,P,.85);
  return y+40}
 async function renderShare(){const n=++shN;$('shGo').disabled=true;
  $('shStyle').innerHTML=SH_STYLES.map(([k,l])=>`<button class="chip${shStyle===k?' sel':''}" data-k="${k}">${l}</button>`).join('');
