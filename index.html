@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="A workout tracker with a huge clock showing time to the millisecond, a rest timer between sets and a smaller stopwatch. You build splits such as push, pull and legs, start a workout from one, and log reps, weight and the rest taken before every set. Finished workouts go into a history you can filter by split, with weekly totals. Clean white layout with huge black numerals and red controls, like a gym interval timer or lifting log app.">
 <script src="config.js"></script>
 <script>
@@ -502,6 +505,13 @@ function recordsIn(w){const out=[];
   if(cw===pw){const f=isT(e)?'sec':'r',pr=Math.max(...prev.filter(s=>s.w===pw).map(s=>s[f]||0)),cr=Math.max(...e.sets.filter(s=>s.w===cw).map(s=>s[f]||0));if(cr>pr)out.push({n:e.n,txt:cr+(f==='sec'?' s':' reps')+(cw?' at '+num(cw)+' '+S.set.unit:'')})}}
  return out}
 const APP_LINK=/github\.io$/.test(location.hostname)?(location.host+location.pathname).replace(/\/(index\.html)?$/,''):'lfcyk.github.io/workout-tracker';
+/* App logo (bench press, design E) drawn in white for the share card; the plate ring and hub are cut out. */
+let LOGO_C=null;function logoCanvas(){if(LOGO_C)return LOGO_C;const c=document.createElement('canvas');c.width=c.height=264;const x=c.getContext('2d');x.scale(3,3);x.translate(-6,-6);x.fillStyle='#fff';
+ const P=d=>x.fill(new Path2D(d)),C=(cx,cy,r)=>{x.beginPath();x.arc(cx,cy,r,0,7);x.fill()};
+ C(36,25,18);P('M27 62 C28 54 31 48 34 42 L38 42 C38 49 38 55 38 62 Z');C(17,62,6);
+ P('M23 66 C25 58 33 55 42 56 C50 57 56 60 62 63 L62 69 L23 69 Z');P('M58 62 C64 57 70 52 76 50 C80 49 83 52 82 56 C78 60 70 65 62 69 Z');
+ P('M76 52 L83 54 L84 84 L90 85 C91 87 90 88 88 88 L78 88 Z');P('M11.75 71 H78.25 A1.75 1.75 0 0 1 78.25 74.5 H11.75 A1.75 1.75 0 0 1 11.75 71 Z');P('M18 74 L15 88 h3.5 L21.5 74 Z M66 74 L69 88 h-3.5 L62.5 74 Z');
+ x.globalCompositeOperation='destination-out';x.lineWidth=1.6;x.strokeStyle='#000';x.beginPath();x.arc(36,25,12.5,0,7);x.stroke();C(36,25,3.2);return LOGO_C=c}
 function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',red='#ff2d4b';let y=0;
  const t=(txt,weight,size,col,X,alpha=1)=>{if(dry)return;x.globalAlpha=alpha;x.fillStyle=col;x.textAlign='left';x.font=`${weight} ${size}px Archivo, system-ui, sans-serif`;x.fillText(txt,X,y);x.globalAlpha=1};
  y+=46;t(day(w.start)+'  ·  '+hm(w.start),600,46,white,P,.85);
@@ -510,7 +520,7 @@ function drawCard(x,dry){const W=1080,P=90,u=S.set.unit,w=shW,white='#ffffff',re
  const rec=recordsIn(w);
  const st=[['Duration',dur(w.end-w.start)],['Volume',Math.round(vol(w)).toLocaleString()+' '+u],['Records',String(rec.length)]];
  for(const [l,v] of st){y+=100;t(l,600,46,white,P,.8);const vs=fitFont(x,v,850,150,W-2*P);y+=vs*1.0;t(v,850,vs,l==='Records'&&rec.length?red:white,P)}
- y+=120;t(APP_LINK,600,40,white,P,.85);
+ y+=120;const LS=76;if(!dry){x.globalAlpha=.95;x.drawImage(logoCanvas(),P,y-LS+12,LS,LS);x.globalAlpha=1}t(APP_LINK,600,40,white,P+LS+22,.85);
  return y+40}
 async function renderShare(){const n=++shN;$('shGo').disabled=true;
  $('shStyle').innerHTML=SH_STYLES.map(([k,l])=>`<button class="chip${shStyle===k?' sel':''}" data-k="${k}">${l}</button>`).join('');
