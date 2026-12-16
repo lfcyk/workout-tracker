@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="wt-build" content="2026-12-16-1512">
+<meta name="wt-build" content="2026-12-16-1515">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -431,7 +431,7 @@ function finishWorkout(endAt,auto){const c=S.cur;if(!c)return;const before=clone
  toast(auto?`Your ${c.split?c.split+' ':''}workout was left open, so it ended at its last set`:'Workout saved',auto?null:()=>{S.hist=S.hist.filter(w=>w.id!==c.id);S.cur=before;persist();dbDelW(c.id);renderLog();renderHist()},()=>openShare(c))}
 $('finish').addEventListener('click',()=>finishWorkout());
 /* A workout left open (tab closed, forgotten) is finished the next time the app is open on any device,
-   once nothing has been logged for S.set.endH hours. It ends at the last logged set, not when the app reopens. */
+   once nothing has been logged for 3 hours (or the day changed). It ends at the last logged set, not when the app reopens. */
 const lastAct=c=>Math.max(c.start,...c.ex.flatMap(e=>e.sets.map(s=>s.t)));
 function autoFinish(){const c=S.cur,h=3;if(!c)return;/* fixed: 3 hours idle, or a new day */if(BE&&syncedBE!==BE)return;/* wait for the server's copy, another device may still be logging */const last=lastAct(c);
  /* Also close it once the day has changed, unless something was logged in the last hour (a session running past midnight). */
