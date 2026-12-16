@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="wt-build" content="2026-12-16-1550">
+<meta name="wt-build" content="2026-12-16-1600">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout tracker</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -187,7 +187,18 @@ input:focus,select:focus{border-color:var(--ink)}
 #toast button{border-color:var(--bg);color:var(--bg);min-height:44px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 #shareDlg{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(920px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
-#shareDlg::backdrop{background:rgba(0,0,0,.6)}
+#shareDlg::backdrop,#tplDlg::backdrop{background:rgba(0,0,0,.6)}
+#tplDlg{border:0;padding:0 0 16px;background:var(--bg);color:var(--ink);width:min(720px,100vw - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+#tplDlg .shead{padding:12px 16px 4px}
+.tpl{border-top:1px solid var(--line);padding:14px 16px}
+.tpl h3{margin:0;font-size:16px;font-weight:700;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.tpl h3 small{font-size:12px;font-weight:600;color:var(--red)}
+.tpl p{margin:4px 0 8px;font-size:14px;color:var(--grey);max-width:62ch}
+.tpl details{font-size:14px;color:var(--grey);margin-bottom:8px}
+.tpl details summary{cursor:pointer;min-height:32px;display:flex;align-items:center;width:max-content}
+.tpl ul{margin:2px 0 0;padding-left:18px}
+.tpl .row button{font-size:14px;min-height:40px}
+.linkb{border:0;padding:0 4px;min-height:44px;font-weight:500;color:var(--grey);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
 .shead{display:flex;align-items:center;gap:8px;padding:14px 20px;border-bottom:2px solid var(--ink)}
 .shead h2{font-size:20px;margin-right:auto}
 .shbody{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:20px}
@@ -264,7 +275,7 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
 
 <section class="band main">
  <div class="wrap">
-  <div class="lh"><h2>Splits</h2><button id="newSplit" style="margin-left:auto">New split</button></div>
+  <div class="lh"><h2>Splits</h2><button class="linkb" id="tplBtn" style="margin-left:auto">Use a template</button><button id="newSplit">New split</button></div>
   <p class="note" id="splitNote"></p>
   <div class="cards" id="splits"></div>
  </div>
@@ -327,6 +338,11 @@ a.dl{display:inline-flex;align-items:center;justify-content:center;min-height:48
 
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastShare" hidden>Share</button><button id="toastUndo">Undo</button></div>
 
+<dialog id="tplDlg" aria-labelledby="tplTitle">
+ <div class="shead"><h2 id="tplTitle">Program templates</h2><button class="x" id="tplClose">Close</button></div>
+ <p class="note" style="padding:0 16px 10px">Each template fills in splits with exercises, target sets, reps or seconds, and rest. Add it next to your splits, or replace them (you can undo).</p>
+ <div id="tplList"></div>
+</dialog>
 <dialog id="shareDlg" aria-labelledby="shTitle">
  <div class="shead"><h2 id="shTitle">Share workout</h2><button class="x" id="shClose">Close</button></div>
  <div class="shbody">
@@ -611,6 +627,46 @@ $('csvB').onclick=()=>{const u=S.set.unit;if(!S.bw.length){toast('No body weight
  csvDl('body-weight-'+stamp()+'.csv',[['date','time','weight','unit'],...[...S.bw].sort((a,b)=>a.t-b.t).map(e=>[isoD(e.t),hm(e.t),e.w,u])])};
 [$('pgChart'),$('bwChart')].forEach(chartHover);
 if(window.ResizeObserver){const ro=new ResizeObserver(es=>{for(const en of es){const b=en.target;if(b._d&&Math.abs(b.clientWidth-(b._w||0))>4)drawChart(b,...b._d)}});ro.observe($('pgChart'));ro.observe($('bwChart'))}
+
+/* ---------- program templates ---------- */
+/* [name, sets, reps or seconds, rest seconds, 'time' for timed] */
+const TPL=[
+ {id:'fb',name:'Full body, 3 days',lv:['beginner'],about:'Two alternating full-body days, three times a week (A, B, A, then B, A, B). The simplest way to start and build the main lifts.',
+  sp:[['Full body A',[['Squat',3,5,180],['Bench press',3,5,180],['Barbell row',3,8,120],['Plank',3,30,60,'time']]],
+      ['Full body B',[['Squat',3,5,180],['Overhead press',3,5,180],['Deadlift',1,5,240],['Lat pulldown',3,10,90]]]]},
+ {id:'ul',name:'Upper / lower, 4 days',lv:['novice'],about:'Upper body and lower body twice a week each, with a heavier and a lighter day. A good next step after full body.',
+  sp:[['Upper A',[['Bench press',4,6,150],['Barbell row',4,6,150],['Overhead press',3,8,120],['Lat pulldown',3,10,90],['Biceps curl',2,12,60],['Triceps pushdown',2,12,60]]],
+      ['Lower A',[['Squat',4,6,180],['Romanian deadlift',3,8,150],['Leg press',3,10,120],['Leg curl',3,12,60],['Calf raise',3,15,60]]],
+      ['Upper B',[['Overhead press',4,6,150],['Pull-up',4,8,120],['Incline dumbbell press',3,10,90],['Seated cable row',3,10,90],['Lateral raise',3,15,60],['Hammer curl',2,12,60]]],
+      ['Lower B',[['Deadlift',3,5,240],['Front squat',3,8,150],['Lunge',3,10,90],['Hip thrust',3,10,90],['Plank',3,45,60,'time']]]]},
+ {id:'ppl3',name:'Push / pull / legs, 3 days',lv:['novice','intermediate'],about:'Each muscle group once a week, with more volume per session. Run the three days in order.',
+  sp:[['Push',[['Bench press',4,6,150],['Overhead press',3,8,120],['Incline dumbbell press',3,10,90],['Lateral raise',3,15,60],['Triceps pushdown',3,12,60]]],
+      ['Pull',[['Deadlift',3,5,240],['Pull-up',3,8,120],['Barbell row',3,8,120],['Face pull',3,15,60],['Biceps curl',3,12,60]]],
+      ['Legs',[['Squat',4,6,180],['Romanian deadlift',3,8,150],['Leg press',3,10,120],['Leg curl',3,12,60],['Calf raise',4,15,60]]]]},
+ {id:'ppl6',name:'Push / pull / legs, 6 days',lv:['intermediate','advanced'],about:'Push, pull and legs twice a week: a heavy day (A) and a volume day (B). Needs six sessions a week.',
+  sp:[['Push A',[['Bench press',4,5,180],['Overhead press',3,8,120],['Dips',3,10,90],['Lateral raise',3,15,60],['Triceps pushdown',3,12,60]]],
+      ['Pull A',[['Deadlift',3,5,240],['Pull-up',4,6,150],['Barbell row',3,8,120],['Face pull',3,15,60],['Biceps curl',3,10,60]]],
+      ['Legs A',[['Squat',4,5,180],['Romanian deadlift',3,8,150],['Leg press',3,10,120],['Calf raise',4,12,60]]],
+      ['Push B',[['Overhead press',4,6,150],['Incline dumbbell press',4,10,90],['Cable fly',3,12,60],['Lateral raise',4,15,60],['Overhead triceps extension',3,12,60]]],
+      ['Pull B',[['Barbell row',4,6,150],['Lat pulldown',4,10,90],['Seated cable row',3,12,90],['Rear delt fly',3,15,60],['Hammer curl',3,12,60]]],
+      ['Legs B',[['Front squat',4,8,150],['Hip thrust',3,10,90],['Lunge',3,10,90],['Leg curl',3,12,60],['Leg extension',3,12,60],['Plank',3,45,60,'time']]]]},
+ {id:'531',name:'5/3/1 style strength, 4 days',lv:['intermediate','advanced'],about:'One main lift a day. Week 1: 3 sets of 5, week 2: 3 sets of 3, week 3: 5, 3 and 1+ reps, week 4: light, then add 2.5 to 5 kg and repeat. Followed by 5 sets of 10 of the same lift at a light weight, and assistance work.',
+  sp:[['Squat day',[['Squat',3,5,180],['Squat (5×10 light)',5,10,90],['Leg curl',3,12,60],['Hanging leg raise',3,12,60]]],
+      ['Bench day',[['Bench press',3,5,180],['Bench press (5×10 light)',5,10,90],['Barbell row',5,10,90],['Dips',3,10,90]]],
+      ['Deadlift day',[['Deadlift',3,5,240],['Deadlift (5×10 light)',5,10,120],['Lunge',3,10,90],['Plank',3,45,60,'time']]],
+      ['Press day',[['Overhead press',3,5,180],['Overhead press (5×10 light)',5,10,90],['Pull-up',5,8,90],['Biceps curl',3,12,60]]]]}];
+const tplSplits=t=>t.sp.map(([name,ex])=>({id:uid('s'),name,ex:ex.map(([n,s,r,rest,k])=>({n,k:k||guessKind(n),s,r,rest}))}));
+function renderTpl(){const lv=S.set.lvl||'beginner',rec=TPL.filter(t=>t.lv.includes(lv)).map(t=>t.id);
+ $('tplList').innerHTML=TPL.map(t=>`<div class="tpl"><h3>${esc(t.name)}${rec.includes(t.id)?`<small>Suits your level</small>`:''}</h3><p>${esc(t.about)}</p>
+  <details><summary>See the exercises</summary>${t.sp.map(([n,ex])=>`<b>${esc(n)}</b><ul>${ex.map(([e,s,r,rest,k])=>`<li>${esc(e)}: ${s}×${r}${k?'s':''}, ${restLbl(rest)} rest</li>`).join('')}</ul>`).join('')}</details>
+  <div class="row"><button class="dark" data-tadd="${t.id}">Add to my splits</button><button data-trep="${t.id}">Replace my splits</button></div></div>`).join('')}
+function closeTpl(){try{$('tplDlg').close()}catch{$('tplDlg').removeAttribute('open')}}
+$('tplBtn').onclick=()=>{renderTpl();try{$('tplDlg').showModal()}catch{$('tplDlg').setAttribute('open','')}};
+$('tplClose').onclick=closeTpl;
+$('tplList').addEventListener('click',e=>{const b=e.target.closest('button[data-tadd],button[data-trep]');if(!b)return;const t=TPL.find(x=>x.id===(b.dataset.tadd||b.dataset.trep));if(!t)return;
+ const before=S.splits?clone(S.splits):null,undo=()=>{S.splits=before;persist();renderSplits();renderLog()},add=tplSplits(t);
+ if(b.dataset.trep){S.splits=add}else{const L=ownSplits(),have=new Set(L.map(s=>low(s.name)));for(const sp of add){let n=sp.name,i=2;while(have.has(low(n)))n=sp.name+' '+i++;sp.name=n;have.add(low(n));L.push(sp)}}
+ persist();renderSplits();renderLog();closeTpl();toast(b.dataset.trep?`Your splits were replaced with ${t.name}`:`${t.name} added to your splits`,undo)});
 
 /* ---------- splits ---------- */
 function ownSplits(){if(!S.splits)S.splits=clone(DEF);return S.splits}

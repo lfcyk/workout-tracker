@@ -38,6 +38,10 @@ On iPhone, open the site in Safari, tap Share, then **Add to Home Screen**. On A
 - **Body weight**: log it once a day; it syncs with everything else and has its own chart.
 - **Back up**: download workouts or body weight as CSV.
 
+## Program templates
+
+In Splits, tap **Use a template** to pick a ready-made plan: full body (3 days), upper/lower (4 days), push/pull/legs (3 or 6 days) or a 5/3/1-style strength plan (4 days). Each one can be added next to your splits or replace them (with undo). Templates that suit your experience level are marked.
+
 ## Rest alerts
 
 Turn on **Notify me when rest ends** to get a notification when rest is over while the app is in the background (Android and desktop). iPhones pause web apps when the screen locks, so a web app can't alert you then; **Keep screen on during a workout** (on by default) stops the phone from locking while a workout is open.
